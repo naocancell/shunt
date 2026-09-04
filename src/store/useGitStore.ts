@@ -65,6 +65,19 @@ export interface GitStoreState {
   selectCommit: (commit: CommitNode | null) => Promise<void>;
   setActiveView: (view: 'changes' | 'history') => void;
   clearError: () => void;
+
+  // 远程同步与分支高级操作
+  syncLoading: boolean;
+  stashes: string[];
+  checkoutBranch: (branchName: string) => Promise<void>;
+  createBranch: (branchName: string, checkout?: boolean) => Promise<void>;
+  deleteBranch: (branchName: string, force?: boolean) => Promise<void>;
+  pushRepo: (remote?: string, branch?: string, force?: boolean) => Promise<void>;
+  pullRepo: (remote?: string, branch?: string) => Promise<void>;
+  fetchRepo: (remote?: string) => Promise<void>;
+  stashSave: (message?: string) => Promise<void>;
+  stashPop: (index?: number) => Promise<void>;
+  loadStashes: () => Promise<void>;
 }
 
 const initialStatus: RepoStatus = {
@@ -133,6 +146,8 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
 
   activeView: 'changes',
   loading: false,
+  syncLoading: false,
+  stashes: [],
   error: null,
 
   /**
@@ -541,4 +556,208 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
 
   setActiveView: (view: 'changes' | 'history') => set({ activeView: view }),
   clearError: () => set({ error: null }),
+
+  /**
+   * 检出/切换分支
+   */
+  checkoutBranch: async (branchName: string) => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    set({ loading: true, error: null });
+    try {
+      await api.checkoutBranch(repoPath, branchName);
+      await get().openRepo(repoPath);
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'CHECKOUT_FAILED',
+          message: err?.message || `切换分支 '${branchName}' 失败`,
+          details: err?.details,
+        },
+      });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  /**
+   * 新建分支
+   */
+  createBranch: async (branchName: string, checkout: boolean = true) => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    set({ loading: true, error: null });
+    try {
+      await api.createBranch(repoPath, branchName, checkout);
+      await get().openRepo(repoPath);
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'CREATE_BRANCH_FAILED',
+          message: err?.message || `创建分支 '${branchName}' 失败`,
+          details: err?.details,
+        },
+      });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  /**
+   * 删除本地分支
+   */
+  deleteBranch: async (branchName: string, force: boolean = false) => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    set({ loading: true, error: null });
+    try {
+      await api.deleteBranch(repoPath, branchName, force);
+      const branches = await api.getBranches(repoPath);
+      set({ branches });
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'DELETE_BRANCH_FAILED',
+          message: err?.message || `删除分支 '${branchName}' 失败`,
+          details: err?.details,
+        },
+      });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  /**
+   * 推送至远程仓库
+   */
+  pushRepo: async (remote?: string, branch?: string, force: boolean = false) => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    set({ syncLoading: true, error: null });
+    try {
+      await api.push(repoPath, remote, branch, force);
+      await get().loadCommits(100, 0);
+      await get().refreshStatus();
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'PUSH_FAILED',
+          message: err?.message || '推送到远程失败',
+          details: err?.details,
+        },
+      });
+    } finally {
+      set({ syncLoading: false });
+    }
+  },
+
+  /**
+   * 从远程仓库拉取更新
+   */
+  pullRepo: async (remote?: string, branch?: string) => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    set({ syncLoading: true, error: null });
+    try {
+      await api.pull(repoPath, remote, branch);
+      await get().openRepo(repoPath);
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'PULL_FAILED',
+          message: err?.message || '拉取远程更新失败',
+          details: err?.details,
+        },
+      });
+    } finally {
+      set({ syncLoading: false });
+    }
+  },
+
+  /**
+   * 抓取远程更新
+   */
+  fetchRepo: async (remote?: string) => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    set({ syncLoading: true, error: null });
+    try {
+      await api.fetch(repoPath, remote);
+      const branches = await api.getBranches(repoPath);
+      set({ branches });
+      await get().loadCommits(100, 0);
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'FETCH_FAILED',
+          message: err?.message || '抓取远程分支失败',
+          details: err?.details,
+        },
+      });
+    } finally {
+      set({ syncLoading: false });
+    }
+  },
+
+  /**
+   * 暂存到 Stash
+   */
+  stashSave: async (message?: string) => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    set({ loading: true, error: null });
+    try {
+      await api.stashSave(repoPath, message);
+      await get().refreshStatus();
+      await get().loadStashes();
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'STASH_FAILED',
+          message: err?.message || '保存到 Stash 失败',
+          details: err?.details,
+        },
+      });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  /**
+   * 弹出/恢复最近 Stash
+   */
+  stashPop: async (index?: number) => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    set({ loading: true, error: null });
+    try {
+      await api.stashPop(repoPath, index);
+      await get().refreshStatus();
+      await get().loadStashes();
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'STASH_POP_FAILED',
+          message: err?.message || '恢复 Stash 失败',
+          details: err?.details,
+        },
+      });
+    } finally {
+      set({ loading: false });
+    }
+  },
+
+  /**
+   * 获取 Stash 列表
+   */
+  loadStashes: async () => {
+    const { repoPath } = get();
+    if (!repoPath) return;
+    try {
+      const list = await api.stashList(repoPath);
+      set({ stashes: list });
+    } catch {
+      // 忽略
+    }
+  },
 }));

@@ -7,6 +7,7 @@ pub mod staging_engine;
 pub mod status_tracker;
 pub mod types;
 pub mod workspace;
+pub mod remote_and_branch;
 
 // 重导出核心类型与函数
 pub use error::{GitError, GitErrorCode};

@@ -20,6 +20,15 @@ pub fn run() {
             commands::get_file_diff,
             commands::get_commit_history,
             commands::get_commit_details,
+            commands::checkout_branch,
+            commands::create_branch,
+            commands::delete_branch,
+            commands::git_push,
+            commands::git_pull,
+            commands::git_fetch,
+            commands::stash_save,
+            commands::stash_pop,
+            commands::stash_list,
         ])
         .run(tauri::generate_context!())
         .expect("运行 Tauri 桌面应用时发生异常");

@@ -593,3 +593,150 @@ export async function getCommitDetails(
     ],
   };
 }
+
+/**
+ * 13. 检出/切换指定分支
+ */
+export async function checkoutBranch(repoPath: string, branchName: string): Promise<string> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string>('checkout_branch', {
+      repo_path: repoPath,
+      branch_name: branchName,
+    });
+  }
+  mockCurrentBranch = branchName;
+  return `Switched to branch '${branchName}'`;
+}
+
+/**
+ * 14. 新建分支
+ */
+export async function createBranch(
+  repoPath: string,
+  branchName: string,
+  checkout: boolean = true
+): Promise<string> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string>('create_branch', {
+      repo_path: repoPath,
+      branch_name: branchName,
+      checkout,
+    });
+  }
+  if (checkout) {
+    mockCurrentBranch = branchName;
+  }
+  return `Created branch '${branchName}'`;
+}
+
+/**
+ * 15. 删除本地分支
+ */
+export async function deleteBranch(
+  repoPath: string,
+  branchName: string,
+  force: boolean = false
+): Promise<string> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string>('delete_branch', {
+      repo_path: repoPath,
+      branch_name: branchName,
+      force,
+    });
+  }
+  return `Deleted branch '${branchName}'`;
+}
+
+/**
+ * 16. 推送至远程仓库
+ */
+export async function push(
+  repoPath: string,
+  remote?: string,
+  branch?: string,
+  force: boolean = false
+): Promise<string> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string>('git_push', {
+      repo_path: repoPath,
+      remote: remote || null,
+      branch: branch || null,
+      force,
+    });
+  }
+  return 'Everything up-to-date';
+}
+
+/**
+ * 17. 从远程仓库拉取更新
+ */
+export async function pull(
+  repoPath: string,
+  remote?: string,
+  branch?: string
+): Promise<string> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string>('git_pull', {
+      repo_path: repoPath,
+      remote: remote || null,
+      branch: branch || null,
+    });
+  }
+  return 'Already up to date.';
+}
+
+/**
+ * 18. 从远程抓取更新
+ */
+export async function fetch(repoPath: string, remote?: string): Promise<string> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string>('git_fetch', {
+      repo_path: repoPath,
+      remote: remote || null,
+    });
+  }
+  return 'Fetch completed.';
+}
+
+/**
+ * 19. 保存工作区修改到 Stash
+ */
+export async function stashSave(
+  repoPath: string,
+  message?: string,
+  includeUntracked: boolean = true
+): Promise<string> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string>('stash_save', {
+      repo_path: repoPath,
+      message: message || null,
+      include_untracked: includeUntracked,
+    });
+  }
+  return 'Saved working directory and index state WIP';
+}
+
+/**
+ * 20. 恢复/弹出 Stash
+ */
+export async function stashPop(repoPath: string, index?: number): Promise<string> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string>('stash_pop', {
+      repo_path: repoPath,
+      index: index !== undefined ? index : null,
+    });
+  }
+  return 'Dropped refs/stash@{0}';
+}
+
+/**
+ * 21. 获取 Stash 列表
+ */
+export async function stashList(repoPath: string): Promise<string[]> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string[]>('stash_list', {
+      repo_path: repoPath,
+    });
+  }
+  return [];
+}

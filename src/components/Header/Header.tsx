@@ -1,14 +1,18 @@
 /**
  * 顶部导航栏组件 (Header)
- * 承载品牌标识、视图模式切换（工作区变动 vs 提交图谱）及仓库状态指示
+ * 承载品牌标识、视图模式切换（工作区变动 vs 提交图谱）、远程同步（Pull/Push/Fetch）、Stash 储藏及刷新
  */
 
-import React from 'react';
+import React, { useState } from 'react';
 import {
   FileDiff,
   GitGraph,
   FolderGit2,
   RefreshCw,
+  ArrowDownToLine,
+  ArrowUpFromLine,
+  CloudDownload,
+  Archive,
 } from 'lucide-react';
 import { useGitStore } from '../../store/useGitStore';
 
@@ -19,9 +23,18 @@ export const Header: React.FC = () => {
     repoInfo,
     status,
     loading,
+    syncLoading,
     refreshStatus,
+    pushRepo,
+    pullRepo,
+    fetchRepo,
+    stashSave,
+    stashPop,
+    stashes,
+    loadStashes,
   } = useGitStore();
 
+  const [stashMenuOpen, setStashMenuOpen] = useState(false);
   const totalChanges = status.staged.length + status.unstaged.length + status.untracked.length;
 
   const viewTabClass = (active: boolean) =>
@@ -30,6 +43,9 @@ export const Header: React.FC = () => {
         ? 'bg-git-active text-git-text'
         : 'text-git-muted hover:text-git-text'
     }`;
+
+  const syncBtnClass =
+    'px-2.5 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 text-git-muted hover:text-git-text hover:bg-git-hover transition-colors disabled:opacity-50 border border-git-border';
 
   return (
     <header className="h-12 bg-git-panel border-b border-git-border px-4 flex items-center justify-between shrink-0 select-none z-10">
@@ -71,31 +87,97 @@ export const Header: React.FC = () => {
         </button>
       </div>
 
-      {/* 右侧仓库状态与刷新 */}
-      <div className="flex items-center gap-3">
+      {/* 右侧远程同步、Stash 与刷新 */}
+      <div className="flex items-center gap-2">
         {repoInfo && (
-          <div className="flex items-center gap-1.5 text-xs">
-            {status.is_clean ? (
-              <span className="flex items-center gap-1.5 text-git-muted">
-                <span className="w-1.5 h-1.5 rounded-full bg-git-added" />
-                工作区整洁
-              </span>
-            ) : (
-              <span className="flex items-center gap-1.5 text-git-modified">
-                <span className="w-1.5 h-1.5 rounded-full bg-git-modified" />
-                {totalChanges} 处未提交变动
-              </span>
-            )}
-          </div>
+          <>
+            {/* 拉取 (Pull) */}
+            <button
+              onClick={() => pullRepo()}
+              disabled={syncLoading || loading}
+              title="从远程仓库拉取更新 (git pull)"
+              className={syncBtnClass}
+            >
+              <ArrowDownToLine className={`w-3.5 h-3.5 ${syncLoading ? 'animate-bounce' : ''}`} />
+              <span>拉取</span>
+            </button>
+
+            {/* 推送 (Push) */}
+            <button
+              onClick={() => pushRepo()}
+              disabled={syncLoading || loading}
+              title="推送本地提交至远程仓库 (git push)"
+              className="px-2.5 py-1 text-xs font-semibold rounded-md flex items-center gap-1.5 bg-git-accentEm/15 text-git-accent hover:bg-git-accentEm/25 transition-colors disabled:opacity-50 border border-git-accentEm/30"
+            >
+              <ArrowUpFromLine className={`w-3.5 h-3.5 ${syncLoading ? 'animate-bounce' : ''}`} />
+              <span>推送</span>
+            </button>
+
+            {/* 抓取 (Fetch) */}
+            <button
+              onClick={() => fetchRepo()}
+              disabled={syncLoading || loading}
+              title="抓取所有远程分支更新 (git fetch)"
+              className="p-1.5 rounded-md text-git-muted hover:text-git-text hover:bg-git-hover transition-colors disabled:opacity-50 border border-git-border"
+            >
+              <CloudDownload className="w-3.5 h-3.5" />
+            </button>
+
+            {/* Stash 储藏操作下拉/快捷按钮 */}
+            <div className="relative">
+              <button
+                onClick={() => {
+                  loadStashes();
+                  setStashMenuOpen(!stashMenuOpen);
+                }}
+                title="储藏管理 (Stash)"
+                className="p-1.5 rounded-md text-git-muted hover:text-git-text hover:bg-git-hover transition-colors border border-git-border"
+              >
+                <Archive className="w-3.5 h-3.5" />
+              </button>
+
+              {stashMenuOpen && (
+                <div
+                  className="absolute right-0 mt-1.5 w-52 bg-git-panel border border-git-border rounded-lg shadow-xl p-1.5 z-50 text-xs space-y-1"
+                  onMouseLeave={() => setStashMenuOpen(false)}
+                >
+                  <button
+                    onClick={() => {
+                      stashSave('WIP on ' + (repoInfo.current_branch || 'HEAD'));
+                      setStashMenuOpen(false);
+                    }}
+                    disabled={totalChanges === 0}
+                    className="w-full text-left px-2 py-1.5 rounded hover:bg-git-hover text-git-text flex items-center justify-between disabled:opacity-50"
+                  >
+                    <span>储藏工作区变动 (Stash)</span>
+                    <span className="text-[10px] text-git-faint font-mono">+{totalChanges}</span>
+                  </button>
+                  <button
+                    onClick={() => {
+                      stashPop();
+                      setStashMenuOpen(false);
+                    }}
+                    className="w-full text-left px-2 py-1.5 rounded hover:bg-git-hover text-git-text flex items-center justify-between"
+                  >
+                    <span>恢复最近储藏 (Pop)</span>
+                    <span className="text-[10px] text-git-faint font-mono">
+                      {stashes.length > 0 ? `${stashes.length}个` : '空'}
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
+          </>
         )}
 
+        {/* 刷新状态 */}
         <button
           onClick={() => refreshStatus()}
-          disabled={loading}
-          title="刷新状态"
-          className="p-1.5 rounded-md text-git-muted hover:text-git-text hover:bg-git-hover transition-colors disabled:opacity-50"
+          disabled={loading || syncLoading}
+          title="刷新仓库状态"
+          className="p-1.5 rounded-md text-git-muted hover:text-git-text hover:bg-git-hover transition-colors disabled:opacity-50 ml-1"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+          <RefreshCw className={`w-3.5 h-3.5 ${loading || syncLoading ? 'animate-spin' : ''}`} />
         </button>
       </div>
     </header>
