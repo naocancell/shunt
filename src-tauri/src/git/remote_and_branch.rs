@@ -55,6 +55,23 @@ pub fn delete_branch(repo_path: &str, branch: &str, force: bool) -> Result<Strin
     run_git_cli(repo_path, &["branch", flag, branch])
 }
 
+/// 获取仓库关联的远程仓库名称列表（如 ["origin"]），无关联时返回空数组
+pub fn get_remotes(repo_path: &str) -> Result<Vec<String>, GitError> {
+    let repo = git2::Repository::open(repo_path).map_err(|e| {
+        GitError::with_details(
+            GitErrorCode::InvalidGitRepo,
+            format!("打开仓库失败: {}", repo_path),
+            e.message().to_string(),
+        )
+    })?;
+    let remotes = repo.remotes().map_err(GitError::from)?;
+    Ok(remotes
+        .iter()
+        .flatten()
+        .map(|s| s.to_string())
+        .collect())
+}
+
 /// 推送到远程仓库
 pub fn push(
     repo_path: &str,
@@ -155,4 +172,27 @@ pub fn stash_list(repo_path: &str) -> Result<Vec<String>, GitError> {
         .filter(|l| !l.is_empty())
         .collect();
     Ok(list)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn get_remotes_empty_then_added() {
+        let dir = tempfile::tempdir().unwrap();
+        let repo = git2::Repository::init(dir.path()).unwrap();
+        let root = dir.path().to_string_lossy().to_string();
+
+        assert!(get_remotes(&root).unwrap().is_empty());
+
+        repo.remote("origin", "https://example.com/demo.git").unwrap();
+        assert_eq!(get_remotes(&root).unwrap(), vec!["origin".to_string()]);
+    }
+
+    #[test]
+    fn get_remotes_invalid_path_errors() {
+        let err = get_remotes("C:/__definitely_not_exist_xyz__").unwrap_err();
+        assert_eq!(err.code, GitErrorCode::InvalidGitRepo);
+    }
 }

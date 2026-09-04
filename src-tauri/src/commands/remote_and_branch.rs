@@ -45,6 +45,18 @@ pub async fn delete_branch(
     .map_err(|e| GitError::with_details(GitErrorCode::Unknown, "异步任务执行失败", e.to_string()))?
 }
 
+/// 获取仓库关联的远程仓库名称列表
+#[command(rename_all = "snake_case")]
+pub async fn get_remotes(
+    repo_path: String,
+) -> Result<Vec<String>, GitError> {
+    tauri::async_runtime::spawn_blocking(move || {
+        remote_and_branch::get_remotes(&repo_path)
+    })
+    .await
+    .map_err(|e| GitError::with_details(GitErrorCode::Unknown, "异步任务执行失败", e.to_string()))?
+}
+
 /// 推送到远端
 #[command(rename_all = "snake_case")]
 pub async fn git_push(

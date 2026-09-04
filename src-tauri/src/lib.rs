@@ -23,6 +23,7 @@ pub fn run() {
             commands::checkout_branch,
             commands::create_branch,
             commands::delete_branch,
+            commands::get_remotes,
             commands::git_push,
             commands::git_pull,
             commands::git_fetch,

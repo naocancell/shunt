@@ -4,7 +4,7 @@
  */
 
 import React, { useState, useRef } from 'react';
-import { GitCommitHorizontal, Loader2, User } from 'lucide-react';
+import { GitCommitHorizontal, Loader2, User, Rocket, X } from 'lucide-react';
 import { useGitStore } from '../../store/useGitStore';
 
 export const CommitBox: React.FC = () => {
@@ -12,7 +12,11 @@ export const CommitBox: React.FC = () => {
     status,
     currentBranch,
     createCommit,
+    quickCommitAndPush,
     loading,
+    syncLoading,
+    notice,
+    clearNotice,
   } = useGitStore();
 
   const [message, setMessage] = useState('');
@@ -22,9 +26,14 @@ export const CommitBox: React.FC = () => {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
   const stagedCount = status.staged.length;
+  const busy = loading || syncLoading;
   const isMessageEmpty = !message.trim();
   const isStagedEmpty = stagedCount === 0;
-  const canCommit = !isMessageEmpty && !isStagedEmpty && !loading;
+  const hasChanges =
+    status.staged.length > 0 || status.unstaged.length > 0 || status.untracked.length > 0;
+  const canCommit = !isMessageEmpty && !isStagedEmpty && !busy;
+  // 一键流程自带全部暂存，因此只要求有变动 + 有提交说明
+  const canQuick = !isMessageEmpty && hasChanges && !busy;
 
   // 首行摘要字符数
   const firstLine = message.split('\n')[0] || '';
@@ -34,6 +43,12 @@ export const CommitBox: React.FC = () => {
     if (!canCommit) return;
     await createCommit(message, authorName, authorEmail);
     setMessage('');
+  };
+
+  const handleQuick = async () => {
+    if (!canQuick) return;
+    const { committed } = await quickCommitAndPush(message, authorName, authorEmail);
+    if (committed) setMessage('');
   };
 
   // Ctrl+Enter / Cmd+Enter 快捷提交
@@ -107,10 +122,31 @@ export const CommitBox: React.FC = () => {
         </div>
       </div>
 
-      {/* 底部操作行 */}
-      <div className="flex items-center justify-between">
-        <span className="text-xs text-git-faint">Ctrl + Enter 提交</span>
+      {/* 一键操作结果提示 */}
+      {notice && (
+        <div
+          className={`flex items-center justify-between gap-2 px-3 py-2 rounded-md border text-[13px] ${
+            notice.kind === 'success'
+              ? 'bg-git-addedBg text-git-added border-git-added/30'
+              : 'bg-git-modifiedBg text-git-modified border-git-modified/30'
+          }`}
+        >
+          <span className="truncate">{notice.message}</span>
+          <button
+            onClick={clearNotice}
+            className="p-0.5 rounded hover:bg-git-hover transition-colors shrink-0"
+            title="关闭提示"
+          >
+            <X className="w-3.5 h-3.5" />
+          </button>
+        </div>
+      )}
 
+      {/* 底部操作行 */}
+      <div className="flex items-center justify-between gap-2">
+        <span className="text-xs text-git-faint shrink-0">Ctrl + Enter 提交</span>
+
+        <div className="flex items-center gap-2">
         <button
           onClick={handleCommit}
           disabled={!canCommit}
@@ -140,6 +176,36 @@ export const CommitBox: React.FC = () => {
             </>
           )}
         </button>
+
+        <button
+          onClick={handleQuick}
+          disabled={!canQuick}
+          className={`px-4 py-2 rounded-md text-sm font-semibold flex items-center gap-1.5 transition-colors ${
+            canQuick
+              ? 'bg-git-accentEm hover:bg-[#388bfd] text-white'
+              : 'bg-git-hover text-git-faint cursor-not-allowed border border-git-border'
+          }`}
+          title={
+            isMessageEmpty
+              ? '请先输入提交说明'
+              : !hasChanges
+              ? '工作区没有可提交的变动'
+              : '一键全部暂存 → 提交 → 推送（无关联远程时自动跳过推送）'
+          }
+        >
+          {busy ? (
+            <>
+              <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              执行中…
+            </>
+          ) : (
+            <>
+              <Rocket className="w-3.5 h-3.5" />
+              一键提交推送
+            </>
+          )}
+        </button>
+        </div>
       </div>
     </div>
   );

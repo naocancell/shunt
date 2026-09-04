@@ -630,6 +630,17 @@ export async function createBranch(
 }
 
 /**
+ * 15b. 获取仓库关联的远程仓库名称列表（无关联返回空数组）
+ */
+export async function getRemotes(repoPath: string): Promise<string[]> {
+  if (isTauriEnvironment()) {
+    return await callIpc<string[]>('get_remotes', { repo_path: repoPath });
+  }
+  // 浏览器预览 Mock：默认无关联远程，走“跳过推送”分支
+  return [];
+}
+
+/**
  * 15. 删除本地分支
  */
 export async function deleteBranch(

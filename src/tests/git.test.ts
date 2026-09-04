@@ -2,7 +2,7 @@
  * 前端核心状态机与 Git API 单元与集成行为测试
  */
 
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useGitStore } from '../store/useGitStore';
 import * as api from '../api/git';
 
@@ -132,5 +132,35 @@ describe('useGitStore 核心工作流与状态机测试', () => {
     expect(diff.is_binary).toBe(false);
     expect(diff.hunks.length).toBeGreaterThan(0);
     expect(diff.hunks[0].lines.some((l) => l.line_type === 'ADDITION')).toBe(true);
+  });
+});
+
+describe('quickCommitAndPush 一键提交推送', () => {
+  it('8. 无关联远程时提交成功并跳过推送（notice 提示）', async () => {
+    // 用全新模块状态验证完整编排链：stageAll → commit → 跳过 push
+    vi.resetModules();
+    const { useGitStore: freshStore } = await import('../store/useGitStore');
+    await freshStore.getState().openRepo('c:/CodeProject/RustProject/my-git');
+
+    const res = await freshStore.getState().quickCommitAndPush('feat: 一键测试提交');
+    const state = freshStore.getState();
+    expect(res.committed).toBe(true);
+    expect(res.pushed).toBe(false);
+    expect(state.error).toBeNull();
+    expect(state.notice?.message).toContain('跳过推送');
+    expect(state.status.staged.length).toBe(0);
+  });
+
+  it('9. 空提交说明必须拦截且不产生提交', async () => {
+    const store = useGitStore.getState();
+    await store.openRepo('c:/CodeProject/RustProject/my-git');
+    const before = useGitStore.getState().commits.length;
+
+    const res = await store.quickCommitAndPush('   ');
+    const state = useGitStore.getState();
+    expect(res.committed).toBe(false);
+    expect(res.pushed).toBe(false);
+    expect(state.error?.code).toBe('EMPTY_COMMIT_MESSAGE');
+    expect(state.commits.length).toBe(before);
   });
 });

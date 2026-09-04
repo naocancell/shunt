@@ -45,6 +45,7 @@ export interface GitStoreState {
   activeView: 'changes' | 'history';
   loading: boolean;
   error: GitError | null;
+  notice: { kind: 'success' | 'info'; message: string } | null;
 
   // 操作 Actions
   openRepo: (path: string) => Promise<void>;
@@ -60,11 +61,17 @@ export interface GitStoreState {
   unstageAll: () => Promise<void>;
   discardChanges: (paths: string[]) => Promise<void>;
   createCommit: (message: string, authorName?: string, authorEmail?: string) => Promise<void>;
+  quickCommitAndPush: (
+    message: string,
+    authorName?: string,
+    authorEmail?: string
+  ) => Promise<{ committed: boolean; pushed: boolean }>;
   selectFile: (file: FileStatusItem | null) => Promise<void>;
   loadCommits: (limit?: number, offset?: number) => Promise<void>;
   selectCommit: (commit: CommitNode | null) => Promise<void>;
   setActiveView: (view: 'changes' | 'history') => void;
   clearError: () => void;
+  clearNotice: () => void;
 
   // 远程同步与分支高级操作
   syncLoading: boolean;
@@ -149,6 +156,7 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
   syncLoading: false,
   stashes: [],
   error: null,
+  notice: null,
 
   /**
    * 打开指定本地仓库路径，并级联初始化分支、状态和提交历史
@@ -472,6 +480,102 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
   },
 
   /**
+   * 一键 add → commit → push（无关联远程时跳过推送）
+   * 返回 { committed, pushed } 供调用方决定是否清空输入框等后续动作
+   */
+  quickCommitAndPush: async (message: string, authorName?: string, authorEmail?: string) => {
+    const { repoPath, status } = get();
+    if (!repoPath) return { committed: false, pushed: false };
+    if (!message.trim()) {
+      set({
+        error: {
+          code: 'EMPTY_COMMIT_MESSAGE',
+          message: '提交说明不能为空',
+        },
+      });
+      return { committed: false, pushed: false };
+    }
+    const hasChanges =
+      status.staged.length > 0 || status.unstaged.length > 0 || status.untracked.length > 0;
+    if (!hasChanges) {
+      set({
+        error: {
+          code: 'EMPTY_INDEX',
+          message: '工作区没有可提交的变动，无需提交',
+        },
+      });
+      return { committed: false, pushed: false };
+    }
+
+    set({ loading: true, syncLoading: true, error: null, notice: null });
+    try {
+      // 1. 全部暂存
+      const staged = await api.stageAll(repoPath);
+      set({ status: staged });
+      if (staged.staged.length === 0) {
+        set({
+          error: {
+            code: 'EMPTY_INDEX',
+            message: '暂存后仍无可提交内容（可能仅剩忽略文件），已终止',
+          },
+        });
+        return { committed: false, pushed: false };
+      }
+
+      // 2. 原子提交
+      await api.commit(repoPath, message, authorName, authorEmail);
+      await get().refreshStatus();
+      await get().loadCommits(100, 0);
+
+      // 3. 无关联远程则跳过推送
+      const remotes = await api.getRemotes(repoPath);
+      if (remotes.length === 0) {
+        set({
+          notice: {
+            kind: 'info',
+            message: '提交成功，未检测到关联的远程仓库，已跳过推送',
+          },
+        });
+        return { committed: true, pushed: false };
+      }
+
+      // 4. 推送至默认远程与当前分支
+      try {
+        await api.push(repoPath);
+        await get().loadCommits(100, 0);
+        await get().refreshStatus();
+        set({
+          notice: {
+            kind: 'success',
+            message: '一键提交并推送成功',
+          },
+        });
+        return { committed: true, pushed: true };
+      } catch (pushErr: any) {
+        set({
+          error: {
+            code: pushErr?.code || 'PUSH_FAILED',
+            message: `提交成功，但推送失败：${pushErr?.message || '未知错误'}`,
+            details: pushErr?.details,
+          },
+        });
+        return { committed: true, pushed: false };
+      }
+    } catch (err: any) {
+      set({
+        error: {
+          code: err?.code || 'UNKNOWN',
+          message: err?.message || '一键提交失败',
+          details: err?.details,
+        },
+      });
+      return { committed: false, pushed: false };
+    } finally {
+      set({ loading: false, syncLoading: false });
+    }
+  },
+
+  /**
    * 选中特定变动文件并加载对应 Diff
    */
   selectFile: async (file: FileStatusItem | null) => {
@@ -556,6 +660,7 @@ export const useGitStore = create<GitStoreState>((set, get) => ({
 
   setActiveView: (view: 'changes' | 'history') => set({ activeView: view }),
   clearError: () => set({ error: null }),
+  clearNotice: () => set({ notice: null }),
 
   /**
    * 检出/切换分支
