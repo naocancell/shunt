@@ -63,7 +63,7 @@ export const App: React.FC = () => {
       </div>
 
       {/* 底部状态栏 */}
-      <footer className="h-6 bg-git-panel border-t border-git-border px-3 flex items-center justify-between text-[11px] text-git-muted shrink-0">
+      <footer className="h-7 bg-git-panel border-t border-git-border px-4 flex items-center justify-between text-xs text-git-muted shrink-0">
         <div className="flex items-center gap-3">
           <span className="flex items-center gap-1.5">
             <span className={`w-1.5 h-1.5 rounded-full ${inTauri ? 'bg-git-added' : 'bg-git-accent'}`} />

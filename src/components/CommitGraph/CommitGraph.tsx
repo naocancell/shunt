@@ -20,10 +20,10 @@ import type { CommitNode } from '../../types/git';
 
 // 渲染几何常量
 const GRAPH_CONFIG = {
-  ROW_HEIGHT: 36,
-  LANE_WIDTH: 18,
-  LANE_OFFSET: 18,
-  NODE_RADIUS: 4.5,
+  ROW_HEIGHT: 46,
+  LANE_WIDTH: 20,
+  LANE_OFFSET: 20,
+  NODE_RADIUS: 5.5,
   LINE_WIDTH: 2,
   COLORS: [
     '#58a6ff', // 蓝 (主干)
@@ -219,23 +219,23 @@ export const CommitGraph: React.FC = () => {
   return (
     <div className="flex-1 flex flex-col h-full bg-git-bg overflow-hidden select-none">
       {/* 顶部搜索过滤工具栏 */}
-      <div className="px-4 py-2 bg-git-panel border-b border-git-border flex items-center justify-between shrink-0">
+      <div className="px-4 py-2.5 bg-git-panel border-b border-git-border flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
           <Layers className="w-4 h-4 text-git-faint" />
-          <span className="text-xs font-semibold text-git-text">提交历史</span>
-          <span className="text-[11px] font-mono text-git-faint">
+          <span className="text-sm font-semibold text-git-text">提交历史</span>
+          <span className="text-xs font-mono text-git-faint">
             {filteredCommits.length} 个提交
           </span>
         </div>
 
-        <div className="relative w-64">
-          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-git-faint" />
+        <div className="relative w-72">
+          <Search className="w-4 h-4 absolute left-2.5 top-1/2 -translate-y-1/2 text-git-faint" />
           <input
             type="text"
             value={filterKeyword}
             onChange={(e) => setFilterKeyword(e.target.value)}
             placeholder="搜索提交、作者或 SHA…"
-            className="w-full pl-7 pr-2.5 py-1 text-xs bg-git-bg border border-git-border rounded-md text-git-text placeholder-git-faint focus:outline-none focus:border-git-accentEm transition-colors"
+            className="w-full pl-8 pr-3 py-1.5 text-[13px] bg-git-bg border border-git-border rounded-md text-git-text placeholder-git-faint focus:outline-none focus:border-git-accentEm transition-colors"
           />
         </div>
       </div>
@@ -280,7 +280,7 @@ export const CommitGraph: React.FC = () => {
                     height: `${virtualItem.size}px`,
                     transform: `translateY(${virtualItem.start}px)`,
                   }}
-                  className={`flex items-center px-2 cursor-pointer transition-colors border-b border-git-borderMuted group text-xs ${
+                  className={`flex items-center px-3 cursor-pointer transition-colors border-b border-git-borderMuted group text-[13px] ${
                     isSelected
                       ? 'bg-git-select text-git-text border-l-2 border-l-git-accentEm'
                       : 'hover:bg-git-hover/60 text-git-muted'
@@ -298,7 +298,7 @@ export const CommitGraph: React.FC = () => {
                     {commit.refs.map((ref) => (
                       <span
                         key={ref.name}
-                        className={`text-[10px] font-mono px-1.5 py-px rounded inline-flex items-center gap-1 shrink-0 border ${
+                        className={`text-xs font-mono px-2 py-0.5 rounded inline-flex items-center gap-1 shrink-0 border ${
                           ref.is_head
                             ? 'bg-git-accentEm/20 text-git-accent border-git-accentEm/50'
                             : ref.is_remote
@@ -324,12 +324,12 @@ export const CommitGraph: React.FC = () => {
                   </div>
 
                   {/* 作者姓名 */}
-                  <div className="w-28 text-git-muted truncate text-[11px] shrink-0">
+                  <div className="w-28 text-git-muted truncate text-xs shrink-0">
                     {commit.author_name}
                   </div>
 
                   {/* 提交日期 */}
-                  <div className="w-24 text-git-faint text-[11px] shrink-0 text-right">
+                  <div className="w-24 text-git-faint text-xs shrink-0 text-right">
                     {formatRelativeTime(commit.timestamp)}
                   </div>
 
@@ -338,7 +338,7 @@ export const CommitGraph: React.FC = () => {
                     <button
                       onClick={(e) => handleCopySha(commit.sha, e)}
                       title="复制完整 SHA"
-                      className="px-1.5 py-0.5 rounded bg-git-panel border border-git-border hover:border-git-faint font-mono text-[10px] text-git-muted hover:text-git-text flex items-center gap-1 transition-colors"
+                      className="px-2 py-1 rounded bg-git-panel border border-git-border hover:border-git-faint font-mono text-xs text-git-muted hover:text-git-text flex items-center gap-1 transition-colors"
                     >
                       {copiedSha === commit.sha ? (
                         <Check className="w-2.5 h-2.5 text-git-added" />

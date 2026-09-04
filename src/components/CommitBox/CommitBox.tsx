@@ -47,15 +47,15 @@ export const CommitBox: React.FC = () => {
   };
 
   return (
-    <div className="bg-git-panel border-t border-git-border p-3 flex flex-col gap-2 shrink-0 select-none">
+    <div className="bg-git-panel border-t border-git-border p-4 flex flex-col gap-2.5 shrink-0 select-none">
       {/* 头部：标题与身份切换 */}
-      <div className="flex items-center justify-between text-xs">
-        <span className="text-[11px] font-semibold uppercase tracking-wider text-git-muted">
+      <div className="flex items-center justify-between text-[13px]">
+        <span className="text-xs font-semibold uppercase tracking-wider text-git-muted">
           提交
         </span>
         <button
           onClick={() => setShowAuthorSettings(!showAuthorSettings)}
-          className="flex items-center gap-1 text-[11px] text-git-muted hover:text-git-text transition-colors"
+          className="flex items-center gap-1.5 text-xs text-git-muted hover:text-git-text transition-colors"
         >
           <User className="w-3 h-3" />
           <span>{authorName} &lt;{authorEmail}&gt;</span>
@@ -64,23 +64,23 @@ export const CommitBox: React.FC = () => {
 
       {/* 提交者身份配置栏 */}
       {showAuthorSettings && (
-        <div className="flex gap-2 p-2 bg-git-bg rounded-md border border-git-border text-xs">
+        <div className="flex gap-2 p-2.5 bg-git-bg rounded-md border border-git-border text-[13px]">
           <div className="flex-1">
-            <label className="text-[10px] text-git-faint block mb-0.5">作者姓名</label>
+            <label className="text-xs text-git-faint block mb-1">作者姓名</label>
             <input
               type="text"
               value={authorName}
               onChange={(e) => setAuthorName(e.target.value)}
-              className="w-full px-2 py-1 bg-git-panel border border-git-border rounded-md text-git-text focus:outline-none focus:border-git-accentEm font-mono text-xs transition-colors"
+              className="w-full px-2.5 py-1.5 bg-git-panel border border-git-border rounded-md text-git-text focus:outline-none focus:border-git-accentEm font-mono text-[13px] transition-colors"
             />
           </div>
           <div className="flex-1">
-            <label className="text-[10px] text-git-faint block mb-0.5">作者邮箱</label>
+            <label className="text-xs text-git-faint block mb-1">作者邮箱</label>
             <input
               type="email"
               value={authorEmail}
               onChange={(e) => setAuthorEmail(e.target.value)}
-              className="w-full px-2 py-1 bg-git-panel border border-git-border rounded-md text-git-text focus:outline-none focus:border-git-accentEm font-mono text-xs transition-colors"
+              className="w-full px-2.5 py-1.5 bg-git-panel border border-git-border rounded-md text-git-text focus:outline-none focus:border-git-accentEm font-mono text-[13px] transition-colors"
             />
           </div>
         </div>
@@ -93,13 +93,13 @@ export const CommitBox: React.FC = () => {
           value={message}
           onChange={(e) => setMessage(e.target.value)}
           onKeyDown={handleKeyDown}
-          rows={3}
+          rows={4}
           placeholder="提交说明（首行为摘要）"
-          className="w-full p-2.5 bg-git-bg border border-git-border rounded-md text-git-text placeholder-git-faint text-xs focus:outline-none focus:border-git-accentEm resize-none transition-colors"
+          className="w-full p-3 bg-git-bg border border-git-border rounded-md text-git-text placeholder-git-faint text-sm leading-relaxed focus:outline-none focus:border-git-accentEm resize-none transition-colors"
         />
 
         {/* 字符计数器 */}
-        <div className="absolute right-2.5 bottom-2 text-[10px] font-mono text-git-faint pointer-events-none">
+        <div className="absolute right-2.5 bottom-2 text-xs font-mono text-git-faint pointer-events-none">
           <span className={summaryLength > 72 ? 'text-git-modified font-semibold' : ''}>
             {summaryLength}
           </span>
@@ -109,12 +109,12 @@ export const CommitBox: React.FC = () => {
 
       {/* 底部操作行 */}
       <div className="flex items-center justify-between">
-        <span className="text-[11px] text-git-faint">Ctrl + Enter 提交</span>
+        <span className="text-xs text-git-faint">Ctrl + Enter 提交</span>
 
         <button
           onClick={handleCommit}
           disabled={!canCommit}
-          className={`px-3.5 py-1.5 rounded-md text-xs font-semibold flex items-center gap-1.5 transition-colors ${
+          className={`px-4 py-2 rounded-md text-sm font-semibold flex items-center gap-1.5 transition-colors ${
             canCommit
               ? 'bg-git-primary hover:bg-git-primaryHover text-white'
               : 'bg-git-hover text-git-faint cursor-not-allowed border border-git-border'

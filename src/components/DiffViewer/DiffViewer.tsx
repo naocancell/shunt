@@ -41,7 +41,7 @@ export const DiffViewer: React.FC = () => {
       <div className="flex-1 flex flex-col items-center justify-center bg-git-bg p-8 select-none">
         <Eye className="w-10 h-10 text-git-faint mb-3" />
         <p className="text-sm text-git-muted">未选择文件</p>
-        <p className="text-xs text-git-faint mt-1">从左侧列表点击文件以查看差异</p>
+        <p className="text-[13px] text-git-faint mt-1">从左侧列表点击文件以查看差异</p>
       </div>
     );
   }
@@ -69,20 +69,20 @@ export const DiffViewer: React.FC = () => {
               {selectedFile.path}
             </span>
             {selectedFile.old_path && (
-              <span className="text-xs text-git-faint font-mono ml-2">
+              <span className="text-[13px] text-git-faint font-mono ml-2">
                 ← {selectedFile.old_path}
               </span>
             )}
           </div>
 
-          <div className="flex items-center gap-1.5 font-mono text-xs shrink-0">
+          <div className="flex items-center gap-1.5 font-mono text-[13px] shrink-0">
             {fileDiff && (
               <>
                 <span className="text-git-added">+{fileDiff.additions}</span>
                 <span className="text-git-deleted">-{fileDiff.deletions}</span>
               </>
             )}
-            <span className={`text-[10px] font-sans px-1.5 py-px rounded ${
+            <span className={`text-xs font-sans px-1.5 py-px rounded ${
               selectedFile.is_staged
                 ? 'bg-git-addedBg text-git-added'
                 : 'bg-git-modifiedBg text-git-modified'
@@ -97,17 +97,17 @@ export const DiffViewer: React.FC = () => {
           {selectedFile.is_staged ? (
             <button
               onClick={() => unstageFiles([selectedFile.path])}
-              className="px-2.5 py-1 text-xs bg-git-hover hover:bg-git-active text-git-text rounded-md font-medium flex items-center gap-1 transition-colors border border-git-border"
+              className="px-3 py-1.5 text-[13px] bg-git-hover hover:bg-git-active text-git-text rounded-md font-medium flex items-center gap-1.5 transition-colors border border-git-border"
             >
-              <Minus className="w-3.5 h-3.5" />
+              <Minus className="w-4 h-4" />
               取消暂存
             </button>
           ) : (
             <button
               onClick={() => stageFiles([selectedFile.path])}
-              className="px-2.5 py-1 text-xs bg-git-primary hover:bg-git-primaryHover text-white rounded-md font-medium flex items-center gap-1 transition-colors"
+              className="px-3 py-1.5 text-[13px] bg-git-primary hover:bg-git-primaryHover text-white rounded-md font-medium flex items-center gap-1.5 transition-colors"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               暂存
             </button>
           )}
@@ -119,13 +119,13 @@ export const DiffViewer: React.FC = () => {
         <div className="flex-1 flex flex-col items-center justify-center p-8 select-none">
           <Binary className="w-12 h-12 text-git-faint mb-3" />
           <h4 className="text-sm font-medium text-git-text">二进制文件已变更</h4>
-          <p className="text-xs text-git-muted mt-1 max-w-md text-center">
+          <p className="text-[13px] text-git-muted mt-1 max-w-md text-center">
             该文件为二进制数据，无法生成行级文本差异。
           </p>
         </div>
       ) : (
         /* Unified Diff 差异内容列表 */
-        <div className="flex-1 overflow-auto font-mono text-xs leading-5">
+        <div className="flex-1 overflow-auto font-mono text-sm leading-6">
           {fileDiff && fileDiff.hunks.length > 0 ? (
             fileDiff.hunks.map((hunk: DiffHunk, hunkIdx: number) => {
               const isCollapsed = !!collapsedHunks[hunkIdx];
@@ -137,12 +137,12 @@ export const DiffViewer: React.FC = () => {
                     className="flex items-center gap-2 px-3 py-1 bg-git-panel hover:bg-git-hover text-git-accent cursor-pointer select-none border-y border-git-borderMuted"
                   >
                     {isCollapsed ? (
-                      <ChevronRight className="w-3.5 h-3.5 shrink-0 text-git-faint" />
+                      <ChevronRight className="w-4 h-4 shrink-0 text-git-faint" />
                     ) : (
-                      <ChevronDown className="w-3.5 h-3.5 shrink-0 text-git-faint" />
+                      <ChevronDown className="w-4 h-4 shrink-0 text-git-faint" />
                     )}
                     <span className="text-git-muted">{hunk.header}</span>
-                    <span className="text-[10px] text-git-faint font-sans ml-auto">
+                    <span className="text-xs text-git-faint font-sans ml-auto">
                       {hunk.lines.length} 行
                     </span>
                   </div>
@@ -197,7 +197,7 @@ export const DiffViewer: React.FC = () => {
             })
           ) : (
             <div className="p-8 text-center text-git-faint flex flex-col items-center gap-2">
-              <span className="text-xs">该文件没有可显示的差异</span>
+              <span className="text-[13px]">该文件没有可显示的差异</span>
             </div>
           )}
         </div>

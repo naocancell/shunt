@@ -48,13 +48,13 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
   const renderFileBadge = (status: FileDeltaStatus) => {
     const style = STATUS_STYLES[status] ?? STATUS_STYLES.MODIFIED;
     return (
-      <span className={`w-3.5 text-right text-[11px] font-semibold font-mono shrink-0 ${style.className}`}>
+      <span className={`w-3.5 text-right text-xs font-semibold font-mono shrink-0 ${style.className}`}>
         {style.label}
       </span>
     );
   };
 
-  const sectionLabel = 'text-[11px] font-semibold uppercase tracking-wider text-git-muted mb-1.5';
+  const sectionLabel = 'text-xs font-semibold uppercase tracking-wider text-git-muted mb-1.5';
 
   return (
     <div className="w-96 min-w-[320px] max-w-[420px] bg-git-panel border-l border-git-border flex flex-col h-full z-20 shadow-2xl drawer-enter">
@@ -74,10 +74,10 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
       </div>
 
       {/* 详细内容区 */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-4 text-xs">
+      <div className="flex-1 overflow-y-auto p-4 space-y-4 text-[13px]">
         {/* SHA */}
         <div className="bg-git-bg p-2.5 rounded-md border border-git-border space-y-1.5">
-          <div className="flex items-center justify-between text-git-muted text-[11px]">
+          <div className="flex items-center justify-between text-git-muted text-xs">
             <span>SHA</span>
             <button
               onClick={handleCopySha}
@@ -87,7 +87,7 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
               <span>{copiedSha ? '已复制' : '复制'}</span>
             </button>
           </div>
-          <div className="text-git-text break-all text-[11px] select-text font-mono">
+          <div className="text-git-text break-all text-xs select-text font-mono">
             {selectedCommit.sha}
           </div>
         </div>
@@ -95,12 +95,12 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
         {/* 作者与时间 */}
         <div className="space-y-1.5 text-git-muted">
           <div className="flex items-center gap-2">
-            <User className="w-3.5 h-3.5 text-git-faint shrink-0" />
+            <User className="w-4 h-4 text-git-faint shrink-0" />
             <span className="text-git-text">{selectedCommit.author_name}</span>
-            <span className="text-git-faint text-[11px] font-mono">&lt;{selectedCommit.author_email}&gt;</span>
+            <span className="text-git-faint text-xs font-mono">&lt;{selectedCommit.author_email}&gt;</span>
           </div>
           <div className="flex items-center gap-2">
-            <Calendar className="w-3.5 h-3.5 text-git-faint shrink-0" />
+            <Calendar className="w-4 h-4 text-git-faint shrink-0" />
             <span>{formatDate(selectedCommit.timestamp)}</span>
           </div>
         </div>
@@ -109,12 +109,12 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
         {selectedCommit.parent_shas.length > 0 && (
           <div>
             <div className={`${sectionLabel} flex items-center gap-1.5`}>
-              <GitFork className="w-3.5 h-3.5 text-git-faint" />
+              <GitFork className="w-4 h-4 text-git-faint" />
               <span>父提交（{selectedCommit.parent_shas.length}）</span>
             </div>
             <div className="space-y-1">
               {selectedCommit.parent_shas.map((parent) => (
-                <div key={parent} className="px-2 py-1 bg-git-bg rounded-md border border-git-border text-[11px] text-git-muted truncate font-mono">
+                <div key={parent} className="px-2 py-1 bg-git-bg rounded-md border border-git-border text-xs text-git-muted truncate font-mono">
                   {parent}
                 </div>
               ))}
@@ -125,7 +125,7 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
         {/* 提交正文 */}
         <div>
           <div className={sectionLabel}>提交说明</div>
-          <div className="p-3 bg-git-bg rounded-md border border-git-border text-git-text whitespace-pre-wrap leading-relaxed select-text font-mono text-[11px]">
+          <div className="p-3 bg-git-bg rounded-md border border-git-border text-git-text whitespace-pre-wrap leading-relaxed select-text font-mono text-xs">
             {selectedCommit.message || selectedCommit.summary}
           </div>
         </div>
@@ -133,11 +133,11 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
         {/* 改动文件列表 */}
         <div>
           <div className="flex items-center justify-between mb-1.5">
-            <span className="text-[11px] font-semibold uppercase tracking-wider text-git-muted">
+            <span className="text-xs font-semibold uppercase tracking-wider text-git-muted">
               变更文件
             </span>
             {commitDetail && (
-              <div className="flex items-center gap-1 text-[11px] font-mono">
+              <div className="flex items-center gap-1 text-xs font-mono">
                 <span className="text-git-added">+{commitDetail.total_additions}</span>
                 <span className="text-git-faint">/</span>
                 <span className="text-git-deleted">-{commitDetail.total_deletions}</span>
@@ -146,7 +146,7 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
           </div>
 
           {detailLoading ? (
-            <div className="text-center py-4 text-git-faint text-xs">正在拉取文件变动…</div>
+            <div className="text-center py-4 text-git-faint text-[13px]">正在拉取文件变动…</div>
           ) : commitDetail && commitDetail.changed_files.length > 0 ? (
             <div className="space-y-px">
               {commitDetail.changed_files.map((file, idx) => (
@@ -155,13 +155,13 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
                   className="flex items-center justify-between px-2 py-1.5 rounded-md hover:bg-git-hover transition-colors"
                 >
                   <div className="flex items-center gap-1.5 truncate min-w-0 flex-1 mr-2">
-                    <FileCode2 className="w-3.5 h-3.5 text-git-faint shrink-0" />
-                    <span className="truncate text-[11px] text-git-text font-mono" title={file.path}>
+                    <FileCode2 className="w-4 h-4 text-git-faint shrink-0" />
+                    <span className="truncate text-xs text-git-text font-mono" title={file.path}>
                       {file.path}
                     </span>
                     {renderFileBadge(file.status)}
                   </div>
-                  <div className="flex items-center gap-1 font-mono text-[10px] shrink-0">
+                  <div className="flex items-center gap-1 font-mono text-xs shrink-0">
                     <span className="text-git-added">+{file.additions}</span>
                     <span className="text-git-deleted">-{file.deletions}</span>
                   </div>
@@ -169,7 +169,7 @@ export const CommitDetailDrawer: React.FC<Props> = ({ onClose }) => {
               ))}
             </div>
           ) : (
-            <div className="text-center py-4 text-git-faint text-xs">无文件改动记录</div>
+            <div className="text-center py-4 text-git-faint text-[13px]">无文件改动记录</div>
           )}
         </div>
       </div>

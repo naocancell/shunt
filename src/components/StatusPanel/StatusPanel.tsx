@@ -81,7 +81,7 @@ export const StatusPanel: React.FC = () => {
   const renderStatusBadge = (deltaStatus: FileDeltaStatus) => {
     const style = STATUS_STYLES[deltaStatus] ?? STATUS_STYLES.UNTRACKED;
     return (
-      <span className={`w-3.5 text-right text-[11px] font-semibold font-mono shrink-0 ${style.className}`}>
+      <span className={`w-3.5 text-right text-xs font-semibold font-mono shrink-0 ${style.className}`}>
         {style.label}
       </span>
     );
@@ -98,17 +98,17 @@ export const StatusPanel: React.FC = () => {
       <div
         key={`${item.path}-${item.is_staged ? 'staged' : 'unstaged'}`}
         onClick={() => selectFile(item)}
-        className={`group flex items-center justify-between px-2.5 py-1 text-xs cursor-pointer transition-colors ${
+        className={`group flex items-center justify-between px-3 py-1.5 text-[13px] cursor-pointer transition-colors ${
           isSelected
             ? 'bg-git-select text-git-text'
             : 'text-git-muted hover:bg-git-hover hover:text-git-text'
         }`}
       >
         <div className="flex items-center gap-1.5 truncate min-w-0 flex-1 mr-2">
-          <FileCode2 className="w-3.5 h-3.5 text-git-faint shrink-0" />
+          <FileCode2 className="w-4 h-4 text-git-faint shrink-0" />
           <span className="truncate">{fileName}</span>
           {dirPath && (
-            <span className="text-[10px] text-git-faint font-mono truncate">
+            <span className="text-xs text-git-faint font-mono truncate">
               {dirPath}
             </span>
           )}
@@ -126,7 +126,7 @@ export const StatusPanel: React.FC = () => {
               title="取消暂存"
               className="p-1 rounded text-git-muted hover:text-git-modified hover:bg-git-active transition-colors"
             >
-              <Minus className="w-3.5 h-3.5" />
+              <Minus className="w-4 h-4" />
             </button>
           ) : (
             <>
@@ -138,7 +138,7 @@ export const StatusPanel: React.FC = () => {
                 title="暂存此文件"
                 className="p-1 rounded text-git-muted hover:text-git-added hover:bg-git-active transition-colors"
               >
-                <Plus className="w-3.5 h-3.5" />
+                <Plus className="w-4 h-4" />
               </button>
               <button
                 onClick={(e) => {
@@ -152,7 +152,7 @@ export const StatusPanel: React.FC = () => {
                 title="丢弃更改"
                 className="p-1 rounded text-git-muted hover:text-git-deleted hover:bg-git-deletedBg transition-colors"
               >
-                <RotateCcw className="w-3.5 h-3.5" />
+                <RotateCcw className="w-4 h-4" />
               </button>
             </>
           )}
@@ -176,12 +176,12 @@ export const StatusPanel: React.FC = () => {
       <div className="flex items-center justify-between px-2 py-1">
         <button
           onClick={() => setOpen(!open)}
-          className="flex items-center gap-1 text-[11px] font-semibold uppercase tracking-wider text-git-muted hover:text-git-text transition-colors"
+          className="flex items-center gap-1 text-xs font-semibold uppercase tracking-wider text-git-muted hover:text-git-text transition-colors"
         >
           {open ? (
-            <ChevronDown className="w-3.5 h-3.5" />
+            <ChevronDown className="w-4 h-4" />
           ) : (
-            <ChevronRight className="w-3.5 h-3.5" />
+            <ChevronRight className="w-4 h-4" />
           )}
           <span>{title}</span>
           <span className={`font-mono normal-case ${countClass}`}>{count}</span>
@@ -193,7 +193,7 @@ export const StatusPanel: React.FC = () => {
         <div className="space-y-px">
           {items.map(renderFileRow)}
           {items.length === 0 && (
-            <div className="px-3 py-1.5 text-[11px] text-git-faint">{emptyText}</div>
+            <div className="px-3 py-1.5 text-xs text-git-faint">{emptyText}</div>
           )}
         </div>
       )}
@@ -201,15 +201,15 @@ export const StatusPanel: React.FC = () => {
   );
 
   const groupActionClass =
-    'text-[11px] text-git-muted hover:text-git-text hover:bg-git-hover px-1.5 py-0.5 rounded transition-colors flex items-center gap-1';
+    'text-[13px] text-git-muted hover:text-git-text hover:bg-git-hover px-2 py-1 rounded transition-colors flex items-center gap-1';
 
   return (
     <>
-      <div className="w-80 min-w-[260px] max-w-[360px] bg-git-panel border-r border-git-border flex flex-col h-full select-none">
+      <div className="w-[340px] min-w-[300px] max-w-[420px] bg-git-panel border-r border-git-border flex flex-col h-full select-none">
         {/* 顶部总览 */}
         <div className="px-3 py-2.5 border-b border-git-border flex items-center justify-between">
-          <span className="text-xs font-semibold text-git-text">变动</span>
-          <div className="flex items-center gap-1 text-[11px] font-mono">
+          <span className="text-[13px] font-semibold text-git-text">变动</span>
+          <div className="flex items-center gap-1 text-xs font-mono">
             <span className="text-git-added">+{status.staged.length}</span>
             <span className="text-git-faint">/</span>
             <span className="text-git-modified">
@@ -261,7 +261,7 @@ export const StatusPanel: React.FC = () => {
                   )
                 }
                 title="丢弃全部未暂存的更改（需要二次确认）"
-                className="text-[11px] text-git-muted hover:text-git-deleted hover:bg-git-deletedBg px-1.5 py-0.5 rounded transition-colors flex items-center gap-0.5 border border-transparent hover:border-git-deleted/30"
+                className="text-xs text-git-muted hover:text-git-deleted hover:bg-git-deletedBg px-1.5 py-0.5 rounded transition-colors flex items-center gap-0.5 border border-transparent hover:border-git-deleted/30"
               >
                 <RotateCcw className="w-3 h-3" />
                 丢弃全部
@@ -296,7 +296,7 @@ export const StatusPanel: React.FC = () => {
                   )
                 }
                 title="删除所有未跟踪新文件（需要二次确认）"
-                className="text-[11px] text-git-muted hover:text-git-deleted hover:bg-git-deletedBg px-1.5 py-0.5 rounded transition-colors flex items-center gap-0.5 border border-transparent hover:border-git-deleted/30"
+                className="text-xs text-git-muted hover:text-git-deleted hover:bg-git-deletedBg px-1.5 py-0.5 rounded transition-colors flex items-center gap-0.5 border border-transparent hover:border-git-deleted/30"
               >
                 <Trash2 className="w-3 h-3" />
                 全部清理
@@ -306,7 +306,7 @@ export const StatusPanel: React.FC = () => {
 
           {/* 工作区整洁提示 */}
           {status.is_clean && (
-            <div className="p-6 text-center text-xs text-git-faint flex flex-col items-center gap-2">
+            <div className="p-6 text-center text-[13px] text-git-faint flex flex-col items-center gap-2">
               <CheckCircle2 className="w-7 h-7 text-git-added/50" />
               <span>工作区整洁，没有变动</span>
             </div>
@@ -318,9 +318,9 @@ export const StatusPanel: React.FC = () => {
           <div className="p-2.5 border-t border-git-border">
             <button
               onClick={() => stageAll()}
-              className="w-full py-1.5 px-3 bg-git-primary hover:bg-git-primaryHover text-white rounded-md text-xs font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
+              className="w-full py-1.5 px-3 bg-git-primary hover:bg-git-primaryHover text-white rounded-md text-[13px] font-semibold flex items-center justify-center gap-1.5 transition-colors shadow-sm"
             >
-              <Plus className="w-3.5 h-3.5" />
+              <Plus className="w-4 h-4" />
               全部暂存（{status.unstaged.length + status.untracked.length} 个文件）
             </button>
           </div>

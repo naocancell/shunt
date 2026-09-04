@@ -13,16 +13,16 @@ export const ErrorAlert: React.FC = () => {
   if (!error) return null;
 
   return (
-    <div className="bg-git-deletedBg border-b border-git-deleted/40 text-git-text px-4 py-2 flex items-center justify-between z-30 shrink-0 text-xs">
+    <div className="bg-git-deletedBg border-b border-git-deleted/40 text-git-text px-4 py-2.5 flex items-center justify-between z-30 shrink-0 text-[13px]">
       <div className="flex items-center gap-2 min-w-0">
         <AlertCircle className="w-4 h-4 text-git-deleted shrink-0" />
         <div className="truncate">
-          <span className="font-semibold mr-1.5 font-mono text-[11px] text-git-deleted">
+          <span className="font-semibold mr-1.5 font-mono text-xs text-git-deleted">
             {error.code}
           </span>
           <span>{error.message}</span>
           {error.details && (
-            <span className="text-git-muted font-mono text-[10px] ml-2">
+            <span className="text-git-muted font-mono text-xs ml-2">
               ({error.details})
             </span>
           )}

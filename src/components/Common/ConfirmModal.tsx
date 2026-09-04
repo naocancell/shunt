@@ -84,12 +84,12 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
         </div>
 
         {/* 提示正文 */}
-        <div className="p-5 space-y-3.5 text-xs text-git-muted">
+        <div className="p-5 space-y-3.5 text-sm leading-relaxed text-git-muted">
           <p className="leading-relaxed text-git-text font-medium">
             {description}
           </p>
 
-          <div className="p-2.5 rounded bg-git-deletedBg/40 border border-git-deleted/20 text-git-deleted text-[11px] leading-relaxed flex items-start gap-2">
+          <div className="p-2.5 rounded bg-git-deletedBg/40 border border-git-deleted/20 text-git-deleted text-xs leading-relaxed flex items-start gap-2">
             <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />
             <span>
               警告：丢弃后，未暂存的修改将从本地物理磁盘直接抹除或回滚，<strong>不可通过 Git 历史找回</strong>。
@@ -99,11 +99,11 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           {/* 受影响文件清单预览 */}
           {fileList.length > 0 && (
             <div className="space-y-1.5 pt-1">
-              <div className="text-[11px] font-medium text-git-faint uppercase tracking-wider flex justify-between">
+              <div className="text-xs font-medium text-git-faint uppercase tracking-wider flex justify-between">
                 <span>受影响文件</span>
                 <span>共 {fileList.length} 个</span>
               </div>
-              <div className="max-h-36 overflow-y-auto border border-git-borderMuted rounded bg-git-bg/80 p-2 font-mono text-[11px] text-git-text space-y-1 divide-y divide-git-borderMuted/30">
+              <div className="max-h-36 overflow-y-auto border border-git-borderMuted rounded bg-git-bg/80 p-2 font-mono text-xs text-git-text space-y-1 divide-y divide-git-borderMuted/30">
                 {fileList.map((file) => (
                   <div key={file} className="truncate pt-1 first:pt-0" title={file}>
                     {file}
@@ -119,13 +119,13 @@ export const ConfirmModal: React.FC<ConfirmModalProps> = ({
           <button
             ref={cancelBtnRef}
             onClick={onCancel}
-            className="px-4 py-2 text-xs font-medium text-git-text bg-git-panel border border-git-border hover:bg-git-hover rounded-md transition-colors focus:ring-2 focus:ring-git-accent outline-none"
+            className="px-4 py-2 text-sm font-medium text-git-text bg-git-panel border border-git-border hover:bg-git-hover rounded-md transition-colors focus:ring-2 focus:ring-git-accent outline-none"
           >
             {cancelText}
           </button>
           <button
             onClick={onConfirm}
-            className={`px-4 py-2 text-xs font-semibold rounded-md transition-colors shadow-sm focus:ring-2 outline-none ${
+            className={`px-4 py-2 text-sm font-semibold rounded-md transition-colors shadow-sm focus:ring-2 outline-none ${
               isDestructive
                 ? 'bg-red-600 hover:bg-red-700 text-white focus:ring-red-500'
                 : 'bg-git-primary hover:bg-git-primaryHover text-white focus:ring-git-primary'
