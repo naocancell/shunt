@@ -1,0 +1,27 @@
+[package]
+name = "my-git-e2e-tests"
+version = "0.1.0"
+edition = "2024"
+
+[workspace]
+
+[[bin]]
+name = "e2e_git_lifecycle"
+path = "e2e_git_lifecycle.rs"
+
+[[test]]
+name = "tier1_features"
+path = "test_tier1_features.rs"
+
+[[test]]
+name = "tier2_boundaries"
+path = "test_tier2_boundaries.rs"
+
+[dependencies]
+my_git_backend = { package = "my-git-backend", path = "../src-tauri" }
+git2 = { version = "0.20.4", default-features = false, features = ["https"] }
+tempfile = "3"
+tokio = { version = "1", features = ["full"] }
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+chrono = { version = "0.4", features = ["serde"] }
