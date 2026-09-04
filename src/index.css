@@ -7,10 +7,33 @@
     box-sizing: border-box;
   }
 
-  /* 自定义极简滚动条 */
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+
+  body {
+    background-color: #0d1117;
+    color: #e6edf3;
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+
+  /* 键盘可达性：仅键盘聚焦时显示焦点环 */
+  :focus-visible {
+    outline: 2px solid #1f6feb;
+    outline-offset: -1px;
+  }
+
+  ::selection {
+    background: rgba(56, 139, 253, 0.35);
+  }
+
+  /* 细滚动条，贴近 GitHub/VS Code 桌面端观感 */
   ::-webkit-scrollbar {
-    width: 8px;
-    height: 8px;
+    width: 10px;
+    height: 10px;
   }
 
   ::-webkit-scrollbar-track {
@@ -18,16 +41,40 @@
   }
 
   ::-webkit-scrollbar-thumb {
-    background: #334155;
-    border-radius: 4px;
+    background: #30363d;
+    border-radius: 5px;
+    border: 2px solid transparent;
+    background-clip: padding-box;
   }
 
   ::-webkit-scrollbar-thumb:hover {
-    background: #475569;
+    background: #484f58;
+    border: 2px solid transparent;
+    background-clip: padding-box;
+  }
+
+  ::-webkit-scrollbar-corner {
+    background: transparent;
   }
 }
 
 /* 文本选择允许区域 */
 .selectable-text {
   user-select: text;
+}
+
+/* 图谱详情抽屉滑入动画 */
+@keyframes drawer-slide-in {
+  from {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+.drawer-enter {
+  animation: drawer-slide-in 0.15s ease-out;
 }

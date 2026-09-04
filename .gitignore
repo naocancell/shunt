@@ -26,6 +26,7 @@ src-tauri/gen/
 
 # Multi-agent internal artifacts
 .agents/
+.workbuddy/
 
 # Editor & OS files
 .vscode/*

@@ -1,16 +1,14 @@
 /**
  * 顶部导航栏组件 (Header)
- * 承载品牌 Logo、视图模式切换（工作区变动 vs 提交拓扑图谱）及全局状态指示
+ * 承载品牌标识、视图模式切换（工作区变动 vs 提交图谱）及仓库状态指示
  */
 
 import React from 'react';
 import {
-  GitPullRequest,
-  History,
+  FileDiff,
+  GitGraph,
   FolderGit2,
   RefreshCw,
-  CheckCircle2,
-  AlertTriangle,
 } from 'lucide-react';
 import { useGitStore } from '../../store/useGitStore';
 
@@ -26,39 +24,37 @@ export const Header: React.FC = () => {
 
   const totalChanges = status.staged.length + status.unstaged.length + status.untracked.length;
 
+  const viewTabClass = (active: boolean) =>
+    `px-3 py-1 text-xs font-medium rounded-[5px] flex items-center gap-1.5 transition-colors ${
+      active
+        ? 'bg-git-active text-git-text'
+        : 'text-git-muted hover:text-git-text'
+    }`;
+
   return (
-    <header className="h-12 bg-slate-900 border-b border-slate-800 px-4 flex items-center justify-between shrink-0 select-none z-10">
-      {/* 左侧 Logo */}
+    <header className="h-12 bg-git-panel border-b border-git-border px-4 flex items-center justify-between shrink-0 select-none z-10">
+      {/* 左侧品牌 */}
       <div className="flex items-center gap-2.5">
-        <div className="w-7 h-7 rounded-lg bg-sky-600 flex items-center justify-center shadow-md shadow-sky-600/20">
-          <FolderGit2 className="w-4 h-4 text-white" />
+        <div className="w-7 h-7 rounded-md bg-git-overlay border border-git-border flex items-center justify-center">
+          <FolderGit2 className="w-4 h-4 text-git-accent" />
         </div>
-        <div>
-          <span className="font-bold text-sm text-white tracking-wide">my-git</span>
-          <span className="text-[10px] text-sky-400 font-mono ml-1.5 px-1 py-0.2 bg-sky-950/60 rounded border border-sky-800/40">
-            v0.1.0
-          </span>
-        </div>
+        <span className="font-semibold text-sm text-git-text tracking-tight">my-git</span>
       </div>
 
-      {/* 中间视图切换 Tab (工作区变动 vs 提交图谱) */}
-      <div className="flex items-center p-1 bg-slate-950 rounded-lg border border-slate-800">
+      {/* 中间视图切换 */}
+      <div className="flex items-center p-[3px] gap-0.5 bg-git-bg rounded-md border border-git-border">
         <button
           onClick={() => setActiveView('changes')}
-          className={`px-3 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 transition-all ${
-            activeView === 'changes'
-              ? 'bg-sky-600 text-white shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
-          }`}
+          className={viewTabClass(activeView === 'changes')}
         >
-          <GitPullRequest className="w-3.5 h-3.5" />
-          <span>工作区变动</span>
+          <FileDiff className="w-3.5 h-3.5" />
+          <span>变动</span>
           {totalChanges > 0 && (
             <span
-              className={`text-[10px] font-mono px-1.5 py-0.2 rounded-full ${
+              className={`text-[10px] font-mono leading-4 px-1.5 rounded-full ${
                 activeView === 'changes'
-                  ? 'bg-sky-800 text-sky-100'
-                  : 'bg-slate-800 text-slate-300'
+                  ? 'bg-git-accentEm text-white'
+                  : 'bg-git-overlay text-git-muted'
               }`}
             >
               {totalChanges}
@@ -68,31 +64,27 @@ export const Header: React.FC = () => {
 
         <button
           onClick={() => setActiveView('history')}
-          className={`px-3 py-1 text-xs font-medium rounded-md flex items-center gap-1.5 transition-all ${
-            activeView === 'history'
-              ? 'bg-sky-600 text-white shadow-sm'
-              : 'text-slate-400 hover:text-slate-200 hover:bg-slate-900/60'
-          }`}
+          className={viewTabClass(activeView === 'history')}
         >
-          <History className="w-3.5 h-3.5" />
-          <span>提交图谱 (60fps)</span>
+          <GitGraph className="w-3.5 h-3.5" />
+          <span>历史</span>
         </button>
       </div>
 
-      {/* 右侧仓库状态与一键刷新 */}
+      {/* 右侧仓库状态与刷新 */}
       <div className="flex items-center gap-3">
         {repoInfo && (
           <div className="flex items-center gap-1.5 text-xs">
             {status.is_clean ? (
-              <div className="flex items-center gap-1 text-emerald-400 font-medium">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                <span>工作区整洁</span>
-              </div>
+              <span className="flex items-center gap-1.5 text-git-muted">
+                <span className="w-1.5 h-1.5 rounded-full bg-git-added" />
+                工作区整洁
+              </span>
             ) : (
-              <div className="flex items-center gap-1 text-amber-400 font-medium">
-                <AlertTriangle className="w-3.5 h-3.5" />
-                <span>有未提交变动 ({totalChanges})</span>
-              </div>
+              <span className="flex items-center gap-1.5 text-git-modified">
+                <span className="w-1.5 h-1.5 rounded-full bg-git-modified" />
+                {totalChanges} 处未提交变动
+              </span>
             )}
           </div>
         )}
@@ -100,10 +92,10 @@ export const Header: React.FC = () => {
         <button
           onClick={() => refreshStatus()}
           disabled={loading}
-          title="刷新全部状态"
-          className="p-1.5 rounded-md text-slate-400 hover:text-white hover:bg-slate-800 transition-colors disabled:opacity-50"
+          title="刷新状态"
+          className="p-1.5 rounded-md text-git-muted hover:text-git-text hover:bg-git-hover transition-colors disabled:opacity-50"
         >
-          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin text-sky-400' : ''}`} />
+          <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
         </button>
       </div>
     </header>

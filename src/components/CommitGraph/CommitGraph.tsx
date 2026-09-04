@@ -26,14 +26,14 @@ const GRAPH_CONFIG = {
   NODE_RADIUS: 4.5,
   LINE_WIDTH: 2,
   COLORS: [
-    '#38bdf8', // 天蓝色 (主干)
-    '#34d399', // 翡翠绿
-    '#fbbf24', // 琥珀黄
-    '#f472b6', // 粉桃色
-    '#a78bfa', // 罗兰紫
-    '#fb923c', // 珊瑚橙
-    '#4ade80', // 鲜草绿
-    '#22d3ee', // 青蓝色
+    '#58a6ff', // 蓝 (主干)
+    '#3fb950', // 绿
+    '#d29922', // 黄
+    '#f778ba', // 粉
+    '#a371f7', // 紫
+    '#f0883e', // 橙
+    '#56d364', // 浅绿
+    '#39c5cf', // 青
   ],
 };
 
@@ -217,25 +217,25 @@ export const CommitGraph: React.FC = () => {
   };
 
   return (
-    <div className="flex-1 flex flex-col h-full bg-slate-950 overflow-hidden select-none">
+    <div className="flex-1 flex flex-col h-full bg-git-bg overflow-hidden select-none">
       {/* 顶部搜索过滤工具栏 */}
-      <div className="px-4 py-2.5 bg-slate-900/80 border-b border-slate-800 flex items-center justify-between shrink-0">
+      <div className="px-4 py-2 bg-git-panel border-b border-git-border flex items-center justify-between shrink-0">
         <div className="flex items-center gap-2">
-          <Layers className="w-4 h-4 text-sky-400" />
-          <span className="text-xs font-semibold text-slate-200">提交拓扑历史</span>
-          <span className="text-[10px] font-mono px-1.5 py-0.2 rounded bg-slate-800 text-slate-400 border border-slate-700">
-            共 {filteredCommits.length} 个提交
+          <Layers className="w-4 h-4 text-git-faint" />
+          <span className="text-xs font-semibold text-git-text">提交历史</span>
+          <span className="text-[11px] font-mono text-git-faint">
+            {filteredCommits.length} 个提交
           </span>
         </div>
 
         <div className="relative w-64">
-          <Search className="w-3.5 h-3.5 absolute left-2.5 top-2 text-slate-500" />
+          <Search className="w-3.5 h-3.5 absolute left-2 top-1/2 -translate-y-1/2 text-git-faint" />
           <input
             type="text"
             value={filterKeyword}
             onChange={(e) => setFilterKeyword(e.target.value)}
-            placeholder="搜索提交、作者或 SHA..."
-            className="w-full pl-8 pr-2.5 py-1 text-xs bg-slate-950 border border-slate-700 rounded text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono"
+            placeholder="搜索提交、作者或 SHA…"
+            className="w-full pl-7 pr-2.5 py-1 text-xs bg-git-bg border border-git-border rounded-md text-git-text placeholder-git-faint focus:outline-none focus:border-git-accentEm transition-colors"
           />
         </div>
       </div>
@@ -280,10 +280,10 @@ export const CommitGraph: React.FC = () => {
                     height: `${virtualItem.size}px`,
                     transform: `translateY(${virtualItem.start}px)`,
                   }}
-                  className={`flex items-center px-2 cursor-pointer transition-colors border-b border-slate-900/60 group text-xs ${
+                  className={`flex items-center px-2 cursor-pointer transition-colors border-b border-git-borderMuted group text-xs ${
                     isSelected
-                      ? 'bg-sky-950/70 text-white font-medium border-l-2 border-sky-400'
-                      : 'hover:bg-slate-900/50 text-slate-300'
+                      ? 'bg-git-select text-git-text border-l-2 border-l-git-accentEm'
+                      : 'hover:bg-git-hover/60 text-git-muted'
                   }`}
                 >
                   {/* 给底层 Canvas 拓扑线条留出的透明占位区 */}
@@ -298,14 +298,14 @@ export const CommitGraph: React.FC = () => {
                     {commit.refs.map((ref) => (
                       <span
                         key={ref.name}
-                        className={`text-[10px] font-mono px-1.5 py-0.2 rounded font-semibold inline-flex items-center gap-1 shrink-0 ${
+                        className={`text-[10px] font-mono px-1.5 py-px rounded inline-flex items-center gap-1 shrink-0 border ${
                           ref.is_head
-                            ? 'bg-sky-500/20 text-sky-300 border border-sky-500/50'
+                            ? 'bg-git-accentEm/20 text-git-accent border-git-accentEm/50'
                             : ref.is_remote
-                            ? 'bg-purple-500/20 text-purple-300 border border-purple-500/50'
+                            ? 'bg-git-renamedBg text-git-renamed border-git-renamed/40'
                             : ref.is_tag
-                            ? 'bg-amber-500/20 text-amber-300 border border-amber-500/50'
-                            : 'bg-slate-800 text-slate-400 border border-slate-700'
+                            ? 'bg-git-modifiedBg text-git-modified border-git-modified/40'
+                            : 'bg-git-hover text-git-muted border-git-border'
                         }`}
                       >
                         {ref.is_tag ? (
@@ -318,18 +318,18 @@ export const CommitGraph: React.FC = () => {
                     ))}
 
                     {/* 提交首行摘要 */}
-                    <span className="truncate font-sans font-medium text-slate-200" title={commit.summary}>
+                    <span className="truncate font-sans text-git-text" title={commit.summary}>
                       {commit.summary}
                     </span>
                   </div>
 
                   {/* 作者姓名 */}
-                  <div className="w-28 text-slate-400 truncate text-[11px] shrink-0 font-mono">
+                  <div className="w-28 text-git-muted truncate text-[11px] shrink-0">
                     {commit.author_name}
                   </div>
 
                   {/* 提交日期 */}
-                  <div className="w-24 text-slate-500 text-[11px] shrink-0 text-right font-mono">
+                  <div className="w-24 text-git-faint text-[11px] shrink-0 text-right">
                     {formatRelativeTime(commit.timestamp)}
                   </div>
 
@@ -338,12 +338,12 @@ export const CommitGraph: React.FC = () => {
                     <button
                       onClick={(e) => handleCopySha(commit.sha, e)}
                       title="复制完整 SHA"
-                      className="px-1.5 py-0.5 rounded bg-slate-900 border border-slate-800 hover:border-slate-600 font-mono text-[10px] text-slate-400 hover:text-slate-200 flex items-center gap-1 transition-colors"
+                      className="px-1.5 py-0.5 rounded bg-git-panel border border-git-border hover:border-git-faint font-mono text-[10px] text-git-muted hover:text-git-text flex items-center gap-1 transition-colors"
                     >
                       {copiedSha === commit.sha ? (
-                        <Check className="w-2.5 h-2.5 text-emerald-400" />
+                        <Check className="w-2.5 h-2.5 text-git-added" />
                       ) : (
-                        <Copy className="w-2.5 h-2.5 text-slate-500" />
+                        <Copy className="w-2.5 h-2.5 text-git-faint" />
                       )}
                       <span>{commit.short_sha}</span>
                     </button>
@@ -353,9 +353,9 @@ export const CommitGraph: React.FC = () => {
             })}
 
             {filteredCommits.length === 0 && (
-              <div className="p-12 text-center text-slate-500 flex flex-col items-center gap-2">
-                <GitCommit className="w-10 h-10 text-slate-700" />
-                <span className="text-sm font-medium">暂无匹配的提交历史</span>
+              <div className="p-12 text-center text-git-faint flex flex-col items-center gap-2">
+                <GitCommit className="w-10 h-10" />
+                <span className="text-sm">暂无匹配的提交历史</span>
               </div>
             )}
           </div>

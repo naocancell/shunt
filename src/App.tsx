@@ -27,7 +27,7 @@ export const App: React.FC = () => {
   const inTauri = isTauriEnvironment();
 
   return (
-    <div className="flex flex-col h-screen w-screen bg-slate-950 text-slate-100 overflow-hidden select-none font-sans">
+    <div className="flex flex-col h-screen w-screen bg-git-bg text-git-text overflow-hidden select-none font-sans">
       {/* 顶部 Header */}
       <Header />
 
@@ -46,7 +46,7 @@ export const App: React.FC = () => {
             <StatusPanel />
 
             {/* 右侧差异对比区与提交编辑区 */}
-            <section className="flex-1 flex flex-col h-full overflow-hidden bg-slate-950">
+            <section className="flex-1 flex flex-col h-full overflow-hidden bg-git-bg">
               {/* Unified Diff 代码差异视图 */}
               <DiffViewer />
 
@@ -62,22 +62,21 @@ export const App: React.FC = () => {
         )}
       </div>
 
-      {/* 底部极简状态指示栏 */}
-      <footer className="h-6 bg-slate-950 border-t border-slate-900 px-3 flex items-center justify-between text-[11px] text-slate-500 shrink-0 font-mono">
+      {/* 底部状态栏 */}
+      <footer className="h-6 bg-git-panel border-t border-git-border px-3 flex items-center justify-between text-[11px] text-git-muted shrink-0">
         <div className="flex items-center gap-3">
-          <span className="flex items-center gap-1">
-            <span className={`w-1.5 h-1.5 rounded-full ${inTauri ? 'bg-emerald-400' : 'bg-sky-400'}`} />
-            <span>{inTauri ? 'Tauri IPC 核心直连' : '浏览器独立预览模式 (Mock)'}</span>
+          <span className="flex items-center gap-1.5">
+            <span className={`w-1.5 h-1.5 rounded-full ${inTauri ? 'bg-git-added' : 'bg-git-accent'}`} />
+            <span>{inTauri ? 'Tauri' : '浏览器预览'}</span>
           </span>
           {repoInfo?.head_commit_sha && (
-            <span>HEAD: {repoInfo.head_commit_sha.substring(0, 7)}</span>
+            <span className="font-mono">HEAD {repoInfo.head_commit_sha.substring(0, 7)}</span>
           )}
         </div>
 
         <div className="flex items-center gap-3">
           <span>UTF-8</span>
-          <span>LF/CRLF 自适应</span>
-          <span className="text-slate-600">my-git Desktop</span>
+          <span className="text-git-faint">my-git</span>
         </div>
       </footer>
     </div>
