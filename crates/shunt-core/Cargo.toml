@@ -1,0 +1,17 @@
+[package]
+name = "shunt-core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "shunt_core"
+path = "src/lib.rs"
+
+[dependencies]
+serde = { version = "1.0", features = ["derive"] }
+git2 = { version = "0.20.4", default-features = false, features = ["https"] }
+tokio = { version = "1", features = ["rt-multi-thread", "macros", "time", "sync"] }
+
+[dev-dependencies]
+serde_json = "1.0"
+tempfile = "3"

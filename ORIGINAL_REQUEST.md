@@ -40,3 +40,46 @@ Rust 后端负责底层 Git 核心交互（基于 git2 内存级读取并兼顾�
 
 ### 自动化验证与测试
 - [ ] 运行端到端集成测试脚本（在临时目录中初始化带有分支合并的模拟 Git 仓库），验证后端所有 Git 接口返回数据与预期一致
+
+## Follow-up — 2026-09-05T10:21:05Z
+
+Fix all P0 severity issues (path traversal deletion vulnerability, unconfirmed force branch deletion, broken tests test suite & build integration, and unbounded Git CLI process hang) in my-git repository according to REVIEW_REPORT.md.
+
+Working directory: c:/CodeProject/RustProject/my-git
+Integrity mode: development
+
+## Context & Source Findings
+Reference: `C:/CodeProject/RustProject/my-git/REVIEW_REPORT.md` (Sections II: P0-1, P0-2, P0-3, P0-4).
+
+## Requirements
+
+### R1. Path Traversal & Arbitrary Deletion Protection (P0-1)
+Implement a centralized, robust relative-path safety validator in `src-tauri/src/git/` that strictly rejects absolute paths, drive prefixes (e.g. `C:`), parent directory components (`..`), root components, and null bytes. Apply this check to `discard_changes` (`staging_engine.rs`) and `stage_files` before performing any filesystem operations, ensuring `fs::remove_file` / `remove_dir_all` can never operate on files outside the repository working directory. Add regression unit tests asserting that absolute paths are rejected with error.
+
+### R2. Safe Branch Deletion Protocol (P0-2)
+Replace the hardcoded `force = true` branch deletion in `Sidebar.tsx` and the backend command layer with a safe two-stage deletion protocol:
+1. Attempt safe deletion (`git branch -d`) first.
+2. If the branch contains unmerged commits (Git returns "not fully merged"), return a structured error/status to the frontend so it prompts the user with an explicit warning showing unmerged status before allowing a forced `-D` deletion.
+
+### R3. Fix `tests/` Compilation Errors & Integrate into Workspace (P0-3)
+Fix argument count and signature mismatches in `tests/test_tier1_features.rs`, `tests/test_tier2_boundaries.rs`, and `tests/e2e_git_lifecycle.rs` to match the actual signatures of the Tauri commands or underlying Git engine functions.
+Ensure `tests/` is either integrated into the workspace or verifiable through build commands, preventing independent test rot in future development.
+
+### R4. Git CLI Timeout & Non-Interactive Execution (P0-4)
+Wrap external Git CLI invocations (Push, Pull, Fetch in `cli_fallback.rs` and `remote_and_branch.rs`) with a process execution timeout (e.g., via `wait-timeout` crate or Tokio timeout) and non-interactive environment variables (`GIT_TERMINAL_PROMPT=0`, `GCM_INTERACTIVE=never`, `GIT_SSH_COMMAND=ssh -o BatchMode=yes`). Ensure hanging network or credential requests abort cleanly with actionable error codes instead of permanently locking the background thread and UI.
+
+## Acceptance Criteria
+
+### Security & Safety
+- [ ] Passing an absolute path (e.g., `C:/...` or `/...`) to `discard_changes` or `stage_files` returns a path validation error and does not touch or delete the external file.
+- [ ] Branch deletion without explicit confirmation uses safe `-d` semantics; unmerged branches fail safe deletion and require secondary user confirmation for `-D`.
+
+### Stability & Automation
+- [ ] External Git CLI fallback commands abort with a timeout error if blocked or unresponsive, without hanging the runtime worker thread.
+- [ ] Non-interactive environment variables are consistently set across all `std::process::Command` Git executions.
+
+### Test Verification
+- [ ] `cargo check --tests --manifest-path tests/Cargo.toml` and `cargo test --manifest-path tests/Cargo.toml` compile without errors and pass all tests.
+- [ ] `cargo test` in `src-tauri` runs cleanly with all 36 existing tests plus new regression tests passing.
+- [ ] `npx tsc --noEmit` and `npx vitest run` in the frontend complete with 0 errors.
+

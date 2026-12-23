@@ -8,13 +8,13 @@ use std::path::{PathBuf};
 use std::process::Command;
 use tempfile::TempDir;
 
-use my_git_backend::commands::{
+use shunt_core::commands::{
     commit, discard_changes, get_branches, get_commit_details, get_commit_history,
     get_file_diff, open_repository, stage_all, stage_files, unstage_all, unstage_files,
     get_status,
 };
-use my_git_backend::git::error::{GitError, GitErrorCode};
-use my_git_backend::git::types::{
+use shunt_core::git::error::{GitError, GitErrorCode};
+use shunt_core::git::types::{
     BranchList, CommitDetail, CommitHistoryPage, CommitNode, DiffLineType, FileDeltaStatus,
     FileDiff, RepoStatus, RepositoryInfo,
 };
@@ -24,35 +24,35 @@ pub struct TauriApiClient;
 
 impl TauriApiClient {
     pub async fn open_repository(repo_path: &str) -> Result<RepositoryInfo, GitError> {
-        open_repository(Some(repo_path.to_string()), None).await
+        open_repository(repo_path.to_string()).await
     }
 
     pub async fn get_branches(repo_path: &str) -> Result<BranchList, GitError> {
-        get_branches(Some(repo_path.to_string()), None).await
+        get_branches(repo_path.to_string()).await
     }
 
     pub async fn get_status(repo_path: &str) -> Result<RepoStatus, GitError> {
-        get_status(Some(repo_path.to_string()), None).await
+        get_status(repo_path.to_string()).await
     }
 
     pub async fn stage_files(repo_path: &str, paths: Vec<String>) -> Result<RepoStatus, GitError> {
-        stage_files(Some(repo_path.to_string()), None, paths).await
+        stage_files(repo_path.to_string(), paths).await
     }
 
     pub async fn stage_all(repo_path: &str) -> Result<RepoStatus, GitError> {
-        stage_all(Some(repo_path.to_string()), None).await
+        stage_all(repo_path.to_string()).await
     }
 
     pub async fn unstage_files(repo_path: &str, paths: Vec<String>) -> Result<RepoStatus, GitError> {
-        unstage_files(Some(repo_path.to_string()), None, paths).await
+        unstage_files(repo_path.to_string(), paths).await
     }
 
     pub async fn unstage_all(repo_path: &str) -> Result<RepoStatus, GitError> {
-        unstage_all(Some(repo_path.to_string()), None).await
+        unstage_all(repo_path.to_string()).await
     }
 
     pub async fn discard_changes(repo_path: &str, paths: Vec<String>) -> Result<RepoStatus, GitError> {
-        discard_changes(Some(repo_path.to_string()), None, paths).await
+        discard_changes(repo_path.to_string(), paths).await
     }
 
     pub async fn commit(
@@ -62,21 +62,38 @@ impl TauriApiClient {
         email: Option<&str>,
     ) -> Result<CommitNode, GitError> {
         commit(
-            Some(repo_path.to_string()),
-            None,
+            repo_path.to_string(),
             msg.to_string(),
             author.map(|s| s.to_string()),
             email.map(|s| s.to_string()),
+            None,
         )
-        .await
+        .await?;
+
+        let history = get_commit_history(
+            repo_path.to_string(),
+            Some(1),
+            Some(0),
+            None,
+            None,
+            None,
+            None,
+        )
+        .await?;
+        history
+            .commits
+            .into_iter()
+            .next()
+            .ok_or_else(|| GitError::new(GitErrorCode::CommitNotFound, "未找到刚创建的提交"))
     }
 
     pub async fn get_file_diff(repo_path: &str, file: &str, staged: bool) -> Result<FileDiff, GitError> {
         get_file_diff(
-            Some(repo_path.to_string()),
-            None,
-            Some(file.to_string()),
+            repo_path.to_string(),
+            file.to_string(),
             staged,
+            None,
+            None,
         )
         .await
     }
@@ -87,19 +104,21 @@ impl TauriApiClient {
         offset: usize,
     ) -> Result<CommitHistoryPage, GitError> {
         get_commit_history(
-            Some(repo_path.to_string()),
-            None,
+            repo_path.to_string(),
             Some(limit),
             Some(offset),
+            None,
+            None,
+            None,
+            None,
         )
         .await
     }
 
     pub async fn get_commit_details(repo_path: &str, sha: &str) -> Result<CommitDetail, GitError> {
         get_commit_details(
-            Some(repo_path.to_string()),
-            None,
-            Some(sha.to_string()),
+            repo_path.to_string(),
+            sha.to_string(),
             None,
         )
         .await
@@ -130,7 +149,7 @@ impl TestSandbox {
 
         // 配置局部虚拟用户名与邮箱，与宿主机全局配置解耦
         Self::run_git_cmd(&path_str, &["config", "user.name", "E2E Test Runner"]);
-        Self::run_git_cmd(&path_str, &["config", "user.email", "e2e@mygit.internal"]);
+        Self::run_git_cmd(&path_str, &["config", "user.email", "e2e@shunt.internal"]);
         Self::run_git_cmd(&path_str, &["config", "core.autocrlf", "false"]);
         Self::run_git_cmd(&path_str, &["config", "core.quotepath", "false"]);
 
@@ -223,7 +242,7 @@ pub async fn run_full_lifecycle_e2e() {
     // Phase 2: 文件创建与未跟踪状态捕获 (F03, F04)
     // =========================================================================
     println!("[Phase 2] 创建文件并检测未跟踪（Untracked）状态...");
-    sandbox.write_file("README.md", "# MyGit Project\nHigh performance Git GUI.\n");
+    sandbox.write_file("README.md", "# Shunt Project\nHigh performance Git GUI.\n");
     sandbox.write_file("src/main.rs", "fn main() {\n    println!(\"Hello\");\n}\n");
 
     let status = TauriApiClient::get_status(&repo_path).await.unwrap();
@@ -277,7 +296,7 @@ pub async fn run_full_lifecycle_e2e() {
         &repo_path,
         "feat: initial skeleton",
         Some("E2E Author"),
-        Some("author@mygit.internal"),
+        Some("author@shunt.internal"),
     )
     .await
     .expect("首次提交应该成功");
@@ -302,7 +321,7 @@ pub async fn run_full_lifecycle_e2e() {
     println!("[Phase 6] 修改文件并验证 Unified Diff 结构化数据...");
     sandbox.write_file(
         "README.md",
-        "# MyGit Project\nHigh performance Git GUI.\n\n## Features\n- Fast Diff\n- Commit Graph\n",
+        "# Shunt Project\nHigh performance Git GUI.\n\n## Features\n- Fast Diff\n- Commit Graph\n",
     );
 
     let status_mod = TauriApiClient::get_status(&repo_path).await.unwrap();
@@ -332,7 +351,7 @@ pub async fn run_full_lifecycle_e2e() {
     // 在工作区继续增加新内容，形成双态
     sandbox.write_file(
         "README.md",
-        "# MyGit Project\nHigh performance Git GUI.\n\n## Features\n- Fast Diff\n- Commit Graph\n- Dual State Support\n",
+        "# Shunt Project\nHigh performance Git GUI.\n\n## Features\n- Fast Diff\n- Commit Graph\n- Dual State Support\n",
     );
 
     let dual_status = TauriApiClient::get_status(&repo_path).await.unwrap();
@@ -532,7 +551,7 @@ pub async fn run_full_lifecycle_e2e() {
     assert!(sandbox.path.join("HOTFIX.md").exists(), "discard 恢复已删除文件成功");
 
     // Case 5: 缺少仓库路径参数时的边界校验
-    let missing_path_err = open_repository(None, None).await;
+    let missing_path_err = open_repository(String::new()).await;
     assert!(missing_path_err.is_err());
     assert_eq!(missing_path_err.unwrap_err().code, GitErrorCode::RepoNotFound);
 

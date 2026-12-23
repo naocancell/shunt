@@ -5,11 +5,11 @@ use std::fs;
 use std::process::Command;
 use tempfile::TempDir;
 
-use my_git_backend::commands::{
-    commit, get_file_diff, get_status, open_repository, stage_all, stage_files, unstage_files,
+use shunt_core::commands::{
+    commit, get_commit_history, get_file_diff, get_status, open_repository, stage_all, stage_files, unstage_files,
 };
-use my_git_backend::git::error::GitErrorCode;
-use my_git_backend::git::types::FileDeltaStatus;
+use shunt_core::git::error::GitErrorCode;
+use shunt_core::git::types::FileDeltaStatus;
 
 struct BoundarySandbox {
     pub dir: TempDir,
@@ -31,7 +31,7 @@ impl BoundarySandbox {
             .status()
             .unwrap();
         Command::new("git")
-            .args(&["config", "user.email", "boundary@mygit.internal"])
+            .args(&["config", "user.email", "boundary@shunt.internal"])
             .current_dir(&path_str)
             .status()
             .unwrap();
@@ -73,23 +73,24 @@ async fn test_boundary_zero_byte_and_deep_directory() {
     // 中文字符与空格路径
     sb.write("测试 资料 (2026).txt", "中文内容测试\n");
 
-    let status = get_status(Some(sb.path_str.clone()), None).await.unwrap();
+    let status = get_status(sb.path_str.clone()).await.unwrap();
     assert_eq!(status.untracked.len(), 3);
 
     // 针对 0 字节文件请求 Diff 不得崩溃
     let zero_diff = get_file_diff(
-        Some(sb.path_str.clone()),
-        None,
-        Some("zero_byte.txt".to_string()),
+        sb.path_str.clone(),
+        "zero_byte.txt".to_string(),
         false,
+        None,
+        None,
     )
     .await
     .unwrap();
     assert!(!zero_diff.is_binary);
 
     // 针对中文路径全量暂存
-    stage_all(Some(sb.path_str.clone()), None).await.unwrap();
-    let st_staged = get_status(Some(sb.path_str.clone()), None).await.unwrap();
+    stage_all(sb.path_str.clone()).await.unwrap();
+    let st_staged = get_status(sb.path_str.clone()).await.unwrap();
     assert_eq!(st_staged.staged.len(), 3);
     assert!(st_staged.staged.iter().any(|f| f.path == "测试 资料 (2026).txt"));
 }
@@ -105,10 +106,11 @@ async fn test_boundary_binary_file_defense() {
     sb.write_binary("logo.png", png_header);
 
     let diff = get_file_diff(
-        Some(sb.path_str.clone()),
-        None,
-        Some("logo.png".to_string()),
+        sb.path_str.clone(),
+        "logo.png".to_string(),
         false,
+        None,
+        None,
     )
     .await
     .unwrap();
@@ -125,14 +127,14 @@ async fn test_boundary_empty_commit_prevention() {
     let sb = BoundarySandbox::new();
     // 建立基准提交以建立 HEAD
     sb.write("init.txt", "init\n");
-    stage_all(Some(sb.path_str.clone()), None).await.unwrap();
-    commit(Some(sb.path_str.clone()), None, "init".to_string(), None, None).await.unwrap();
+    stage_all(sb.path_str.clone()).await.unwrap();
+    commit(sb.path_str.clone(), "init".to_string(), None, None, None).await.unwrap();
 
     // 1. 无任何暂存变动时直接提交
     let err_empty_index = commit(
-        Some(sb.path_str.clone()),
-        None,
+        sb.path_str.clone(),
         "trying to commit nothing".to_string(),
+        None,
         None,
         None,
     )
@@ -142,11 +144,11 @@ async fn test_boundary_empty_commit_prevention() {
 
     // 2. 暂存了文件，但提交说明全为空格
     sb.write("file.txt", "content\n");
-    stage_all(Some(sb.path_str.clone()), None).await.unwrap();
+    stage_all(sb.path_str.clone()).await.unwrap();
     let err_empty_msg = commit(
-        Some(sb.path_str.clone()),
-        None,
+        sb.path_str.clone(),
         "   \n\t  \r  ".to_string(),
+        None,
         None,
         None,
     )
@@ -163,20 +165,19 @@ async fn test_boundary_unstage_before_initial_commit() {
     let sb = BoundarySandbox::new();
     sb.write("first.txt", "hello initial\n");
     // 暂存该文件
-    stage_all(Some(sb.path_str.clone()), None).await.unwrap();
-    let st1 = get_status(Some(sb.path_str.clone()), None).await.unwrap();
+    stage_all(sb.path_str.clone()).await.unwrap();
+    let st1 = get_status(sb.path_str.clone()).await.unwrap();
     assert_eq!(st1.staged.len(), 1);
 
     // 在无 HEAD 情况下调用 unstage_files
     unstage_files(
-        Some(sb.path_str.clone()),
-        None,
+        sb.path_str.clone(),
         vec!["first.txt".to_string()],
     )
     .await
     .expect("在尚无任何提交时 unstage 必须优雅处理且不 panic");
 
-    let st2 = get_status(Some(sb.path_str.clone()), None).await.unwrap();
+    let st2 = get_status(sb.path_str.clone()).await.unwrap();
     assert_eq!(st2.staged.len(), 0, "文件应从暂存区成功剔除");
     assert_eq!(st2.untracked.len(), 1, "文件在工作区安全降级为 untracked");
 }
@@ -188,18 +189,18 @@ async fn test_boundary_unstage_before_initial_commit() {
 async fn test_boundary_workdir_deleted_and_stage_deletion() {
     let sb = BoundarySandbox::new();
     sb.write("to_delete.txt", "will be deleted\n");
-    stage_all(Some(sb.path_str.clone()), None).await.unwrap();
-    commit(Some(sb.path_str.clone()), None, "add file".to_string(), None, None).await.unwrap();
+    stage_all(sb.path_str.clone()).await.unwrap();
+    commit(sb.path_str.clone(), "add file".to_string(), None, None, None).await.unwrap();
 
     // 物理删除
     fs::remove_file(sb.dir.path().join("to_delete.txt")).unwrap();
-    let st1 = get_status(Some(sb.path_str.clone()), None).await.unwrap();
+    let st1 = get_status(sb.path_str.clone()).await.unwrap();
     assert_eq!(st1.unstaged.len(), 1);
     assert_eq!(st1.unstaged[0].status, FileDeltaStatus::Deleted);
 
     // 暂存删除操作
-    stage_files(Some(sb.path_str.clone()), None, vec!["to_delete.txt".to_string()]).await.unwrap();
-    let st2 = get_status(Some(sb.path_str.clone()), None).await.unwrap();
+    stage_files(sb.path_str.clone(), vec!["to_delete.txt".to_string()]).await.unwrap();
+    let st2 = get_status(sb.path_str.clone()).await.unwrap();
     assert_eq!(st2.unstaged.len(), 0);
     assert_eq!(st2.staged.len(), 1);
     assert_eq!(st2.staged[0].status, FileDeltaStatus::Deleted);
@@ -212,17 +213,20 @@ async fn test_boundary_workdir_deleted_and_stage_deletion() {
 async fn test_boundary_detached_head_detection() {
     let sb = BoundarySandbox::new();
     sb.write("base.txt", "base\n");
-    stage_all(Some(sb.path_str.clone()), None).await.unwrap();
-    let c1 = commit(Some(sb.path_str.clone()), None, "c1".to_string(), None, None).await.unwrap();
+    stage_all(sb.path_str.clone()).await.unwrap();
+    commit(sb.path_str.clone(), "c1".to_string(), None, None, None).await.unwrap();
+
+    let history = get_commit_history(sb.path_str.clone(), Some(1), Some(0), None, None, None, None).await.unwrap();
+    let c1_sha = &history.commits[0].sha;
 
     // 检出具体的 commit SHA 触发 detached HEAD
     Command::new("git")
-        .args(&["checkout", &c1.sha])
+        .args(&["checkout", c1_sha])
         .current_dir(&sb.path_str)
         .status()
         .unwrap();
 
-    let info = open_repository(Some(sb.path_str.clone()), None).await.unwrap();
+    let info = open_repository(sb.path_str.clone()).await.unwrap();
     assert!(info.is_detached, "直接检出 Commit SHA 必须处于 detached 状态");
     assert!(info.current_branch.is_none(), "游离状态下当前分支名应为 None");
 }

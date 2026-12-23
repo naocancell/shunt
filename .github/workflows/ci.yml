@@ -1,0 +1,20 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+    branches: [main, master]
+
+jobs:
+  rust:
+    name: Rust Workspace Check & Tests (Windows)
+    # 注：当前 GPUI + D3D11 桌面端已完成 Windows 真机验证，暂以 windows-latest 作为主 CI 环境
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Check shunt-gpui desktop crate
+        run: cargo check -p shunt-gpui
+      - name: Run Rust workspace unit & integration tests
+        run: cargo test --workspace

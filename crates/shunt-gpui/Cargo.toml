@@ -1,0 +1,22 @@
+[package]
+name = "shunt-gpui"
+version = "0.1.0"
+edition = "2024"
+
+[[bin]]
+name = "shunt"
+path = "src/main.rs"
+
+[dependencies]
+shunt-core = { path = "../shunt-core" }
+gpui = "0.3.0"
+gpui_platform = "0.3.0"
+gpui-component = "1.0.0"
+gpui-kit-assets = "1.0.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+dirs = "6"
+tokio = { version = "1", features = ["rt-multi-thread", "sync", "time"] }
+
+[build-dependencies]
+embed-resource = "3.0.12"

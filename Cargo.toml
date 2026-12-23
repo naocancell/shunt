@@ -1,5 +1,7 @@
 [workspace]
 members = [
-    "src-tauri"
+    "crates/shunt-core",
+    "crates/shunt-gpui",
+    "tests",
 ]
 resolver = "2"
